@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+node_modules/
+frontend/dist/
+.vite/
+# working data: never commit vendor sequences, layouts or renders
+work/
+*.fseq
+*.xsqz
+*.zip
+*.tsbuildinfo

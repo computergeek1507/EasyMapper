@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xrgb>
+  <models>
+    <model name="Arch-1" DisplayAs="Arches" parm1="1" parm2="50" StartChannel="1"/>
+    <model name="Arch-2" DisplayAs="Arches" parm1="1" parm2="50" StartChannel="151"/>
+    <model name="Mega Tree" DisplayAs="Tree 360" parm1="16" parm2="100" StartChannel="301">
+      <subModel name="Star Ring"/>
+    </model>
+    <model name="Matrix Left" DisplayAs="Matrix" parm1="20" parm2="40" StartChannel="5101"/>
+  </models>
+  <modelGroups>
+    <modelGroup name="Group - Arches" models="Arch-1,Arch-2"/>
+  </modelGroups>
+</xrgb>

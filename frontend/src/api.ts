@@ -1,0 +1,27 @@
+import type { Health, Mapping, Session } from "./types";
+
+async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
+  const res = await fetch(url, {
+    method,
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const detail = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(typeof detail.detail === "string" ? detail.detail : JSON.stringify(detail.detail));
+  }
+  return res.json() as Promise<T>;
+}
+
+export const api = {
+  health: () => call<Health>("GET", "/api/health"),
+  createSession: (showDir: string) => call<Session>("POST", "/api/sessions", { show_dir: showDir }),
+  get: (id: string) => call<Session>("GET", `/api/sessions/${id}`),
+  loadSequence: (id: string, path: string) => call<Session>("POST", `/api/sessions/${id}/sequence`, { path }),
+  automap: (id: string) => call<Session>("POST", `/api/sessions/${id}/automap`),
+  setMapping: (id: string, mapping: Mapping) => call<Session>("PUT", `/api/sessions/${id}/mapping`, { mapping }),
+  loadXmap: (id: string, path: string) => call<Session>("POST", `/api/sessions/${id}/xmap/load`, { path }),
+  render: (id: string) => call<Session>("POST", `/api/sessions/${id}/render`),
+  xmapUrl: (id: string) => `/api/sessions/${id}/xmap`,
+  downloadUrl: (id: string, kind: "fseq" | "xsq") => `/api/sessions/${id}/download/${kind}`,
+};
