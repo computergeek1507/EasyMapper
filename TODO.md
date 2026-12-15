@@ -18,6 +18,7 @@ Working list while the app takes shape. Move items to GitHub Issues once they ne
       and per-row actions: preview, render, download, edit mapping.
 - [ ] File pickers / drag-and-drop instead of typed paths.
 - [ ] Keep sessions across a server restart.
+- [ ] Clean up old sessions in the work folder (unpacked packages + renders reached 1.4 GB in one day of testing).
 
 ## Later
 - [ ] Submodel / strand / node mapping.
