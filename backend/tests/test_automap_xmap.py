@@ -8,7 +8,7 @@ def test_suggest_by_name(show_dir, vendor_xsq):
     got = suggest(load_layout(show_dir), load_sequence(vendor_xsq))
     assert got["Mega Tree"] == ["MegaTree"]          # case/space-insensitive
     assert got["Group - Arches"] == ["Arches"]       # 'group' word ignored
-    assert "Matrix Left" not in got
+    assert got["Matrix Left"] == ["Matrix"]           # best match of the same category
 
 
 def test_hints_win(show_dir, vendor_xsq):

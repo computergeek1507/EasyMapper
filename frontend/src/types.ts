@@ -1,4 +1,5 @@
 export type Mapping = Record<string, string[]>;
+export type Confidence = "high" | "medium" | "low";
 
 export interface Target {
   name: string;
@@ -15,6 +16,12 @@ export interface Source {
   subRows: string[];
 }
 
+export interface ChoiceInfo {
+  source: string;
+  confidence: Confidence;
+  reason: string;
+}
+
 export interface Session {
   id: string;
   showDir: string;
@@ -28,17 +35,47 @@ export interface Session {
     sources: Source[];
   };
   mapping: Mapping;
+  choices: Record<string, ChoiceInfo[]>;
+  hasVendorLayout: boolean;
+  coverage: { models: number; reached: number; dark: string[]; shadows: string[] };
+  unusedSources: string[];
   render: {
-    state: "idle" | "running" | "done" | "failed";
+    state: "idle" | "running" | "checking" | "done" | "failed";
     error: string;
     ok: boolean | null;
     seconds: number | null;
     fseq: string | null;
     logTail: string;
+    lit: Record<string, number> | null;
   };
+}
+
+export interface Point {
+  name: string;
+  category: string;
+  nodes: number;
+  x: number;
+  y: number;
+  x2?: number;
+  y2?: number;
+  sources: string[];
+  reachedBy?: string[];
+  shadow?: boolean;
+  lit?: number | null;
+}
+
+export interface Preview {
+  user: Point[];
+  vendor: Point[];
 }
 
 export interface Health {
   version: string;
   xlights: string | null;
+}
+
+export interface Defaults {
+  showDir?: string;
+  sequence?: string;
+  xmap?: string;
 }

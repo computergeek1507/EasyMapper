@@ -43,3 +43,14 @@ def work_dir() -> Path:
         base = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / "seqmapper"
     base.mkdir(parents=True, exist_ok=True)
     return base
+
+
+def dev_defaults() -> dict:
+    """Prefilled paths for testing: backend/dev_defaults.json (git-ignored) or SEQMAPPER_DEFAULTS."""
+    import json
+
+    path = Path(os.environ.get("SEQMAPPER_DEFAULTS") or Path(__file__).resolve().parents[1] / "dev_defaults.json")
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}

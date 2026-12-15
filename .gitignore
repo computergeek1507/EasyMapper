@@ -12,3 +12,6 @@ work/
 *.xsqz
 *.zip
 *.tsbuildinfo
+
+# personal test paths
+backend/dev_defaults.json

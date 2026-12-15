@@ -1,6 +1,7 @@
 """Stage a show folder and render it with the installed xLights (--headless)."""
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import sys
@@ -69,3 +70,30 @@ def run_headless(xlights: Path, stage: Stage, xsq: Path, out_dir: Path, timeout:
     fseq = out_dir / (xsq.stem + ".fseq")
     ok = code == 0 and fseq.is_file()
     return RenderResult(ok, code, fseq if fseq.is_file() else None, time.monotonic() - start, log)
+
+
+_CMP_ROW = re.compile(r"^\s+\d+\s+(\d+)/(\d+)\s+\d+-\d+\s+(.+?)\s*$")
+
+
+def lit_models(xlights: Path, show_dir: Path, dark_fseq: Path, fseq: Path) -> dict[str, float]:
+    """Model name -> fraction of its channels that ever differ from an all-dark render.
+
+    Uses xLights' own --fseqcmp so channel ranges come from xLights, not from us.
+    """
+    flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+    proc = subprocess.run(
+        [str(xlights), "--fseqcmp", "-s", str(show_dir), str(dark_fseq), str(fseq)],
+        capture_output=True, text=True, errors="replace", timeout=600, creationflags=flags,
+    )
+    out: dict[str, float] = {}
+    in_table = False
+    for line in proc.stdout.splitlines():
+        if line.startswith("Per-model differences"):
+            in_table = True
+            continue
+        if in_table:
+            m = _CMP_ROW.match(line)
+            if m:
+                diff, total, name = int(m.group(1)), int(m.group(2)), m.group(3)
+                out[name] = diff / total if total else 0.0
+    return out

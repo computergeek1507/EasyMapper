@@ -8,8 +8,9 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from . import __version__
-from .automap import suggest
-from .config import find_xlights
+from .automap import _normaliser
+from .config import dev_defaults, find_xlights
+from .layout import Layout
 from .remap import normalize_mapping
 from .session import Session, SessionStore
 from .xmap import read_xmap, write_xmap
@@ -40,6 +41,9 @@ def _session(sid: str) -> Session:
 def _summary(s: Session) -> dict:
     seq = s.sequence
     job = s.render
+    reaching = s.reaching()
+    shadows = s.shadows
+    used = {x for v in s.mapping.values() for x in v}
     return {
         "id": s.id,
         "showDir": str(s.layout.show_dir),
@@ -56,6 +60,19 @@ def _summary(s: Session) -> dict:
             "sources": [{"name": x.name, "layers": x.layers, "effects": x.effects, "subRows": x.sub_rows} for x in seq.sources],
         },
         "mapping": s.mapping,
+        "choices": {
+            t: [{"source": c.source, "confidence": c.confidence, "reason": c.reason} for c in cs]
+            for t, cs in s.choices.items()
+        },
+        "hasVendorLayout": s.vendor is not None,
+        "coverage": {
+            "models": len(reaching) - len(shadows),
+            "reached": sum(1 for m, r in reaching.items() if r and m not in shadows),
+            "dark": sorted(m for m, r in reaching.items() if not r and m not in shadows
+                           and s.layout.targets[m].category not in ("image",)),
+            "shadows": sorted(shadows),
+        },
+        "unusedSources": [x.name for x in seq.sources if x.name not in used] if seq else [],
         "render": {
             "state": job.state,
             "error": job.error,
@@ -63,6 +80,7 @@ def _summary(s: Session) -> dict:
             "seconds": round(job.result.seconds, 1) if job.result else None,
             "fseq": str(job.result.fseq) if job.result and job.result.fseq else None,
             "logTail": job.result.log[-4000:] if job.result else "",
+            "lit": job.lit,
         },
     }
 
@@ -71,6 +89,11 @@ def _summary(s: Session) -> dict:
 def health() -> dict:
     xl = find_xlights()
     return {"version": __version__, "xlights": str(xl) if xl else None}
+
+
+@router.get("/defaults")
+def defaults() -> dict:
+    return dev_defaults()
 
 
 @router.post("/sessions")
@@ -101,8 +124,7 @@ def automap(sid: str) -> dict:
     s = _session(sid)
     if s.sequence is None:
         raise HTTPException(400, "Load a sequence first")
-    suggested = suggest(s.layout, s.sequence)
-    s.mapping = {**suggested, **s.mapping}       # never overwrite what the user already chose
+    s.run_automap()
     return _summary(s)
 
 
@@ -113,7 +135,7 @@ def set_mapping(sid: str, body: MappingIn) -> dict:
     unknown = [t for t in mapping if t not in s.layout.targets]
     if unknown:
         raise HTTPException(400, f"Not in your layout: {unknown}")
-    s.mapping = mapping
+    s.set_mapping(mapping)
     return _summary(s)
 
 
@@ -160,3 +182,58 @@ def download(sid: str, kind: str) -> FileResponse:
     if path is None or not path.is_file():
         raise HTTPException(404, "Nothing rendered yet")
     return FileResponse(path, filename=path.name)
+
+
+def _points(layout: Layout, names: list[str], extra) -> list[dict]:
+    norm, _ = _normaliser(layout)
+    out = []
+    for n in names:
+        t = layout.targets[n]
+        if t.is_group or t.category == "image":
+            continue
+        x, y = norm(t.x, t.y)
+        item = {"name": n, "category": t.category, "nodes": t.nodes, "x": round(x, 4), "y": round(y, 4)}
+        if t.x2 is not None and t.y2 is not None and (t.x2 or t.y2):
+            ex, ey = norm(t.x + t.x2, t.y + t.y2)
+            item["x2"], item["y2"] = round(ex, 4), round(ey, 4)
+        item.update(extra(n))
+        out.append(item)
+    return out
+
+
+@router.get("/sessions/{sid}/preview")
+def preview(sid: str) -> dict:
+    """Both layouts as normalised points, tagged with the vendor rows that reach each prop."""
+    s = _session(sid)
+    reaching = s.reaching()
+    shadows = s.shadows
+    lit = s.render.lit
+
+    def user_extra(n: str) -> dict:
+        sources: list[str] = []
+        for t in sorted(reaching.get(n, []), key=lambda t: len(s.layout.leaves_of(t))):
+            for src in s.mapping.get(t, []):
+                if src not in sources:
+                    sources.append(src)
+        return {
+            "reachedBy": reaching.get(n, []),
+            "sources": sources,
+            "shadow": n in shadows,
+            "lit": None if lit is None else round(lit.get(n, 0.0), 3),
+        }
+
+    vendor_points: list[dict] = []
+    if s.vendor is not None and s.sequence is not None:
+        rows = [x.name for x in s.sequence.sources]
+        in_rows: dict[str, list[str]] = {}
+        for r in rows:
+            for leaf in s.vendor.leaves_of(r):
+                in_rows.setdefault(leaf, []).append(r)
+        for leaf in in_rows:
+            in_rows[leaf].sort(key=lambda r: len(s.vendor.leaves_of(r)))
+        vendor_points = _points(s.vendor, list(s.vendor.targets), lambda n: {"sources": in_rows.get(n, [])})
+
+    return {
+        "user": _points(s.layout, list(s.layout.targets), user_extra),
+        "vendor": vendor_points,
+    }
