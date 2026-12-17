@@ -185,6 +185,141 @@ def test_background_group_never_lands_on_an_override_group(tmp_path):
     assert matcher.settle(["95 All Override", "Arch 1", "01 Everything"], lay) == ["01 Everything", "Arch 1", "95 All Override"]
 
 
+def _layout(path, models, groups=()):
+    g = "".join(f'<modelGroup name="{n}" models="{m}"/>' for n, m in groups)
+    path.write_text(f"<xrgb><models>{models}</models><modelGroups>{g}</modelGroups></xrgb>", encoding="utf-8")
+    return str(path)
+
+
+def _line(name, kind="Single Line"):
+    return f'<model name="{name}" DisplayAs="{kind}" NumStrings="1" NodesPerString="40" StrandsPerString="1" WorldPosX="1"/>'
+
+
+def test_house_lines_go_by_direction_even_when_the_props_differ(tmp_path):
+    vendor = _layout(tmp_path / "v.xml", "".join(map(_line, ("Garage Left", "Pergola Right", "Window 1", "Garage Top", "Window 2 Top"))),
+                     [("Vertical Lines", "Garage Left,Pergola Right,Window 1"), ("Horizontal Lines", "Garage Top,Window 2 Top")])
+    user = _layout(tmp_path / "u.xml", "".join(map(_line, ("Eaves", "Rail 1", "Vertical - 1", "Vertical - 2"))),
+                   [("Group - House Horizontals", "Eaves,Rail 1"), ("Group - House Verticals", "Vertical - 1,Vertical - 2")])
+    rows = "".join(f'<Element type="model" name="{n}"><EffectLayer><Effect ref="0" name="{k}" startTime="0" endTime="9"/></EffectLayer></Element>'
+                   for n, k in (("Vertical Lines", "Bars"), ("Horizontal Lines", "On")))
+    (tmp_path / "s.xsq").write_text(f"<xsequence><head/><EffectDB><Effect>E_A=1</Effect></EffectDB><ElementEffects>{rows}"
+                                    "</ElementEffects></xsequence>", encoding="utf-8")
+    plan = matcher.make_plan(str(tmp_path / "s.xsq"), vendor, user)[0]
+    assert {r["target"]: r["source"] for r in plan.rows} == {
+        "Group - House Verticals": "Vertical Lines", "Group - House Horizontals": "Horizontal Lines"}
+
+
+def _sequence(path, names):
+    rows = "".join(f'<Element type="model" name="{n}"><EffectLayer><Effect ref="0" name="On" startTime="{i}" endTime="99"/></EffectLayer></Element>'
+                   for i, n in enumerate(names))
+    path.write_text(f"<xsequence><head/><EffectDB><Effect>E_A=1</Effect></EffectDB><ElementEffects>{rows}</ElementEffects></xsequence>",
+                    encoding="utf-8")
+    return str(path)
+
+
+def test_group_over_several_sets_and_a_wide_group_of_the_same_name(tmp_path):
+    spin = ["Big Spinner 1", "Big Spinner 2", "Small Spinner 1", "Small Spinner 2"]
+    rest = ["Arch 1", "Wreath", "Snowflake", "Mega Tree", "Candy Cane 1", "Present 1", "Star 1"]
+    models = "".join(f'<model name="{n}" DisplayAs="Custom" CustomModel="{",".join(map(str, range(1, 400 if "Big" in n else 60)))}"'
+                     f' WorldPosX="{i}"/>' for i, n in enumerate(spin + rest))
+    vendor = _layout(tmp_path / "v.xml", models, [
+        ("ALL House", ",".join(spin + rest)), ("Spinners", ",".join(spin)), ("Big Spinners", ",".join(spin[:2])),
+        ("Small Spinners", ",".join(spin[2:]))])
+    user = _layout(tmp_path / "u.xml", models.replace("Spinner ", "Whirl Spinner "), [
+        ("07 All House", ",".join(n.replace("Spinner ", "Whirl Spinner ") for n in spin + rest))])
+    plan = matcher.make_plan(_sequence(tmp_path / "s.xsq", ["ALL House", "Spinners", "Arch 1"]), vendor, user)[0]
+    got = {r["target"]: r["source"] for r in plan.rows}
+    assert got["07 All House"] == "ALL House" and got["Arch 1"] == "Arch 1"
+    assert {got.get(n.replace("Spinner ", "Whirl Spinner ")) for n in spin} == {"Spinners"}
+
+
+def test_all_stars_shares_props_with_the_single_star_groups(tmp_path):
+    stars = [f"Tree Star {i}" for i in range(1, 7)] + [f"Pole Star {i}" for i in range(1, 4)]
+    models = "".join(f'<model name="{n}" DisplayAs="Star" NumStrings="1" NodesPerString="50" WorldPosX="{i}"/>' for i, n in enumerate(stars))
+    wreath = '<model name="Door Wreath" DisplayAs="Custom" CustomModel="1,2,3"><subModel name="Big Star" line0="1-2"/></model>'
+    groups = [("Tree Stars", ",".join(stars[:6])), ("Pole Stars", ",".join(stars[6:]))]
+    vendor = _layout(tmp_path / "v.xml", models + wreath, [("ALL Stars", ",".join(stars + ["Door Wreath/Big Star"])), *groups])
+    user = _layout(tmp_path / "u.xml", models, [("Group - Stars", ",".join(stars)), *groups])
+    plan = matcher.make_plan(_sequence(tmp_path / "s.xsq", ["ALL Stars", "Tree Stars", "Pole Stars"]), vendor, user)[0]
+    assert {r["target"]: r["source"] for r in plan.rows} == {
+        "Group - Stars": "ALL Stars", "Tree Stars": "Tree Stars", "Pole Stars": "Pole Stars"}
+    assert matcher.draw_order(plan.rows, plan.t)[0] == "Group - Stars"      # under the single star groups
+
+
+def test_group_of_default_submodels_is_a_group_of_props(tmp_path):
+    spin = "".join(f'<model name="{{}}{i}" DisplayAs="Custom" CustomModel="1,2,3,4" WorldPosX="{i}"><subModel name="default" line0="1-4"/></model>'
+                   for i in (1, 2, 3))
+    radio = '<model name="Radio" DisplayAs="Custom" CustomModel="1,2,3,4"><subModel name="Speaker" line0="1-2"/></model>'
+    vendor = _layout(tmp_path / "v.xml", spin.replace("{}", "Spinner "), [("Spinners", "Spinner 1,Spinner 2,Spinner 3")])
+    user = _layout(tmp_path / "u.xml", spin.replace("{}", "HSpinner") + radio,
+                   [("Group - HSpinners", "HSpinner1/default,HSpinner2/default,HSpinner3/default,Radio/Speaker")])
+    plan = matcher.make_plan(_sequence(tmp_path / "s.xsq", ["Spinners"]), vendor, user)[0]
+    assert {r["target"]: r["source"] for r in plan.rows} == {"Group - HSpinners": "Spinners"}
+
+
+def test_tree_models_and_parts_of_a_real_tree(tmp_path):
+    lay = matcher.Layout(_layout(tmp_path / "v.xml", """
+        <model name="Ribbon Tree 16-50" DisplayAs="Tree Flat" parm1="16" parm2="50" parm3="1"/>
+        <model name="Yard Tree 1" DisplayAs="Tree Flat" parm1="4" parm2="20" parm3="1"/>
+        <model name="Tree Trunk" DisplayAs="Custom" CustomModel="1,2,3"/>
+        <model name="Tree Branches" DisplayAs="Custom" CustomModel="1,2,3"/>"""))
+    assert {n: p.family for n, p in lay.props.items()} == {
+        "Ribbon Tree 16-50": "megatree", "Yard Tree 1": "minitree", "Tree Trunk": "tree part", "Tree Branches": "tree part"}
+
+
+def test_two_vendor_trees_share_two_mega_trees(tmp_path):
+    vendor = _layout(tmp_path / "v.xml", """<model name="Mega Tree" DisplayAs="Tree 360" parm1="32" parm2="100" parm3="1"/>
+        <model name="Ribbon Tree 16-50" DisplayAs="Tree Flat" parm1="16" parm2="50" parm3="1"/>""")
+    user = _layout(tmp_path / "u.xml", """<model name="AA Mega Tree" DisplayAs="Tree 180" parm1="28" parm2="50" parm3="1"/>
+        <model name="AA Mega Super Tree" DisplayAs="Tree 180" parm1="32" parm2="75" parm3="1"/>""")
+    plan = matcher.make_plan(_sequence(tmp_path / "s.xsq", ["Mega Tree", "Ribbon Tree 16-50"]), vendor, user)[0]
+    assert sorted(r["source"] for r in plan.rows) == ["Mega Tree", "Ribbon Tree 16-50"]
+
+
+def test_lines_are_measured_and_never_cross_direction(tmp_path):
+    line = '<model name="{}" DisplayAs="{}" parm1="1" parm2="30" WorldPosX="{}" {}/>'.format
+    up, flat = 'X2="1" Y2="50" Z2="0"', 'X2="60" Y2="-1" Z2="0"'
+    vendor = _layout(tmp_path / "v.xml", "".join(line(f"House Vert {i}", "Single Line", i, up) for i in (1, 2, 3)),
+                     [("House Verticals", "House Vert 1,House Vert 2,House Vert 3")])
+    user = _layout(tmp_path / "u.xml", "".join(line(f"Rail - {i}", "Single Line", i, flat) for i in (1, 2, 3))
+                   + line("Garage", "Poly Line", 9, 'PointData="0,0,0,0,40,0,50,40,0,50,0,0"')
+                   + line("Drive", "Poly Line", 9, 'PointData="0,0,0,0,0,80,50,1,90"'), [("Group - Railings", "Rail - 1,Rail - 2,Rail - 3")])
+    v, u = matcher.Layout(vendor), matcher.Layout(user)
+    assert (v.props["House Vert 1"].way, u.props["Rail - 1"].way, u.props["Garage"].way, u.props["Drive"].way) == (
+        "vertical", "horizontal", None, "horizontal")
+    plan = matcher.make_plan(_sequence(tmp_path / "s.xsq", ["House Verticals"]), vendor, user)[0]
+    assert not [r for r in plan.rows if "Rail" in r["target"]]
+
+
+def test_male_and_female_singers(tmp_path):
+    (tmp_path / "show_mapping.json").write_text('{"voices": {"Zed": "female", "Amy": "male"}}')
+    for vendor, want in (("Singing Tree Female", "female"), ("Singing Tree Male", "male"), ("Mrs Claus", "female"), ("Bulb Red", "")):
+        assert matcher.voice(vendor) == want
+    face = '<faceInfo Name="F" Type="NodeRange" Mouth-AI="1" Mouth-O="2" Mouth-E="3"/>'
+    one = '<model name="{}" DisplayAs="Custom" CustomModel="1,2,3,4" WorldPosX="{}">' + face + "</model>"
+    vendor = _layout(tmp_path / "v.xml", one.format("Singing Tree Male", 1) + one.format("Singing Tree Female", 2))
+    user = _layout(tmp_path / "u.xml", one.format("Amy", 1) + one.format("Zed", 2))
+    xsq = tmp_path / "s.xsq"
+    sing = "".join(f'<Element type="model" name="{n}"><EffectLayer><Effect ref="0" name="Faces" startTime="{i}" endTime="99"/></EffectLayer></Element>'
+                   for i, n in enumerate(("Singing Tree Male", "Singing Tree Female")))
+    xsq.write_text("<xsequence><head/><EffectDB><Effect>E_CHOICE_Faces_FaceDefinition=F,E_CHOICE_Faces_TimingTrack=L</Effect></EffectDB>"
+                   f"<ElementEffects>{sing}</ElementEffects></xsequence>", encoding="utf-8")
+    plan = matcher.make_plan(str(xsq), vendor, user)[0]
+    assert {r["target"]: r["source"] for r in plan.rows} == {"Zed": "Singing Tree Female", "Amy": "Singing Tree Male"}
+
+
+def test_kinds_of_props_with_faces(tmp_path):
+    mouth = 'Mouth-AI="1" Mouth-E="2" Mouth-O="3"'
+    path = _layout(tmp_path / "v.xml", f"""
+      <model name="Ribbon" DisplayAs="Custom" CustomModel="1,2"><faceInfo Name="Cara" Type="NodeRange" FaceOutline="1-34"/></model>
+      <model name="Santa Tree" DisplayAs="Custom" CustomModel="1,2"><subModel name="Eyes Open"/><subModel name="Top Lip"/>
+        <faceInfo Name="F" Type="NodeRange" {mouth}/></model>
+      <model name="Singing Matrix" DisplayAs="Horiz Matrix"><faceInfo Name="F" Type="NodeRange" {mouth}/></model>
+      <model name="Big Snowflake" DisplayAs="Custom" CustomModel="1,2"><faceInfo Name="F" Type="NodeRange" FaceOutline="1"/></model>""")
+    kinds = {n: p.family for n, p in matcher.Layout(path).props.items()}
+    assert kinds == {"Ribbon": "face part", "Santa Tree": "singer", "Singing Matrix": "matrix", "Big Snowflake": "snowflake"}
+
+
 def test_xmap_round_trip_with_submodels(tmp_path):
     mapping = {"Wheel": ["Big Wheel"], "Wheel/Rim": ["Big Wheel/Rim"], "Dimmers/Strand": ["MH Dimmers/Strand"]}
     write_xmap(mapping, tmp_path / "m.xmap")
