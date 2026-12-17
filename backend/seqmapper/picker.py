@@ -1,0 +1,32 @@
+"""The operating system's own file and folder pickers, opened by the local server for its browser page.
+
+A browser only hands a page the file's name, never its full path, and the app needs the path. The server runs on
+the same machine, so it shows the picker itself.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+PACKAGES = [("xLights sequences", "*.xsqz *.zip *.xsq"), ("All files", "*.*")]
+
+
+def pick(kind: str, start: str = "") -> str:
+    """A chosen path, or "" when the picker is cancelled. kind: "sequence" or "folder"."""
+    import tkinter
+    from tkinter import filedialog
+
+    here = Path(start.strip().strip('"')) if start.strip() else None
+    while here is not None and not here.is_dir():
+        here = here.parent if here.parent != here else None
+    root = tkinter.Tk()
+    root.withdraw()
+    root.attributes("-topmost", True)          # in front of the browser, not behind it
+    try:
+        if kind == "folder":
+            got = filedialog.askdirectory(parent=root, initialdir=here or None, title="Your xLights show folder")
+        else:
+            got = filedialog.askopenfilename(parent=root, initialdir=here or None, filetypes=PACKAGES,
+                                             title="Vendor sequence")
+    finally:
+        root.destroy()
+    return str(Path(got)) if got else ""

@@ -37,6 +37,8 @@ button:hover:not(:disabled), a.button:hover { border-color: var(--accent); }
 button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 button:disabled { opacity: 0.45; cursor: default; }
 .muted { color: var(--muted); }
+.row.tight { margin: 0; flex-wrap: nowrap; }
+.grow { flex: 1; min-width: 0; }
 .small { font-size: 0.85rem; }
 .warn { color: var(--low); }
 .error { background: #2a1212; border: 1px solid #6b2a2a; color: #ffb4b4; padding: 8px 12px; border-radius: 7px; }

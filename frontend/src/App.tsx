@@ -5,6 +5,7 @@ import { MappingTable } from "./components/MappingTable";
 import type { Health, Mapping, Preview, Session, Shapes } from "./types";
 
 const NAME = document.title;        // set in index.html
+const BRAND = /^(.[^A-Z]*)(.*)$/.exec(NAME) ?? ["", NAME, ""];   // "EasyMapper" -> "Easy" + "Mapper"
 
 export default function App() {
   const [health, setHealth] = useState<Health | null>(null);
@@ -63,6 +64,20 @@ export default function App() {
     }
   };
 
+  // The picker opens on this computer (the server is local) and may sit behind the browser until it gets focus.
+  const browse = async (kind: "sequence" | "folder") => {
+    setError("");
+    setBusy(kind === "folder" ? "Pick your show folder…" : "Pick a vendor sequence…");
+    try {
+      const { path } = await api.pick(kind, kind === "folder" ? showDir : seqPath || showDir);
+      if (path) (kind === "folder" ? setShowDir : setSeqPath)(path);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy("");
+    }
+  };
+
   const openAll = () =>
     run("Opening…", async () => {
       localStorage.setItem("showDir", showDir);
@@ -101,7 +116,7 @@ export default function App() {
   return (
     <main>
       <header>
-        <div className="brand">{NAME[0]}<span>{NAME.slice(1)}</span></div>
+        <div className="brand">{BRAND[1]}<span>{BRAND[2]}</span></div>
         <span className="muted small">
           {health === null ? "…" : health.xlights ? `xLights: ${health.xlights}` : "xLights not found: set SEQMAPPER_XLIGHTS"}
         </span>
@@ -112,12 +127,18 @@ export default function App() {
       <section className="card">
         <div className="grid2">
           <label>
-            <span>Your show folder</span>
-            <input className="path" value={showDir} onChange={(e) => setShowDir(e.target.value)} placeholder="E:\\MyShow" />
+            <span>Vendor sequence (.xsqz / .zip / .xsq)</span>
+            <span className="row tight">
+              <input className="path grow" value={seqPath} onChange={(e) => setSeqPath(e.target.value)} placeholder="C:\\Downloads\\Song.xsqz" />
+              <button disabled={!!busy} onClick={() => browse("sequence")}>Browse…</button>
+            </span>
           </label>
           <label>
-            <span>Vendor sequence (.xsqz / .zip / .xsq)</span>
-            <input className="path" value={seqPath} onChange={(e) => setSeqPath(e.target.value)} placeholder="C:\\Downloads\\Song.xsqz" />
+            <span>Your show folder</span>
+            <span className="row tight">
+              <input className="path grow" value={showDir} onChange={(e) => setShowDir(e.target.value)} placeholder="E:\\MyShow" />
+              <button disabled={!!busy} onClick={() => browse("folder")}>Browse…</button>
+            </span>
           </label>
         </div>
         <div className="row">
@@ -151,10 +172,10 @@ export default function App() {
             </div>
             {preview && shapes && (
               <div className="maps">
+                <CoverageMap title="Your layout" drawing={shapes.user} points={preview.user} highlight={highlight} onHighlight={setHighlight} showLit={!!r?.lit} />
                 {shapes.vendor && (
                   <CoverageMap title="Vendor layout" drawing={shapes.vendor} points={preview.vendor} highlight={highlight} onHighlight={setHighlight} />
                 )}
-                <CoverageMap title="Your layout" drawing={shapes.user} points={preview.user} highlight={highlight} onHighlight={setHighlight} showLit={!!r?.lit} />
               </div>
             )}
           </section>

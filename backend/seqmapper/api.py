@@ -103,6 +103,21 @@ def health() -> dict:
     return {"version": __version__, "xlights": str(xl) if xl else None}
 
 
+class PickIn(BaseModel):
+    kind: str = "sequence"           # or "folder"
+    start: str = ""
+
+
+@router.post("/pick")
+def pick_path(body: PickIn) -> dict:
+    """Show the system file picker on this machine and return the chosen path ("" if cancelled)."""
+    from .picker import pick
+    try:
+        return {"path": pick(body.kind, body.start)}
+    except Exception as e:                      # no desktop (a server or container): type the path instead
+        raise HTTPException(501, f"Cannot open a file picker here ({e}); type the path instead")
+
+
 @router.get("/defaults")
 def defaults() -> dict:
     return dev_defaults()
