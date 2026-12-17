@@ -7,9 +7,9 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from . import __version__
+from . import __version__, shapes
 from .automap import _normaliser
-from .config import dev_defaults, find_xlights
+from .config import LAYOUT_FILE, dev_defaults, find_xlights
 from .layout import Layout
 from .remap import normalize_mapping
 from .session import Session, SessionStore
@@ -215,6 +215,14 @@ def _points(layout: Layout, names: list[str], extra) -> list[dict]:
         item.update(extra(n))
         out.append(item)
     return out
+
+
+@router.get("/sessions/{sid}/shapes")
+def layout_shapes(sid: str) -> dict:
+    """Every light of both layouts, drawn front on. Does not change with the mapping, so the browser asks once."""
+    s = _session(sid)
+    vendor, _ = s._vendor_files()
+    return {"user": shapes.draw(s.layout.show_dir / LAYOUT_FILE), "vendor": shapes.draw(vendor) if vendor else None}
 
 
 @router.get("/sessions/{sid}/preview")

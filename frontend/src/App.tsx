@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 import { CoverageMap } from "./components/CoverageMap";
 import { MappingTable } from "./components/MappingTable";
-import type { Health, Mapping, Preview, Session } from "./types";
+import type { Health, Mapping, Preview, Session, Shapes } from "./types";
 
 export default function App() {
   const [health, setHealth] = useState<Health | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [shapes, setShapes] = useState<Shapes | null>(null);
   const [showDir, setShowDir] = useState("");
   const [seqPath, setSeqPath] = useState("");
   const [xmapPath, setXmapPath] = useState("");
@@ -37,6 +38,15 @@ export default function App() {
     if (!session?.sequence) return setPreview(null);
     api.preview(session.id).then(setPreview).catch(() => {});
   }, [session?.id, session?.mapping, session?.render.lit, session?.sequence]);
+
+  // The drawings only depend on the two layouts.
+  useEffect(() => {
+    setShapes(null);
+    if (!session?.sequence) return;
+    let current = true;
+    api.shapes(session.id).then((s) => { if (current) setShapes(s); }).catch((e) => setError(String(e.message ?? e)));
+    return () => { current = false; };
+  }, [session?.id, session?.sequence?.file]);
 
   const run = async (label: string, fn: () => Promise<Session | void>) => {
     setError("");
@@ -130,19 +140,19 @@ export default function App() {
             {litCount !== null && <div><b>{litCount}</b><span>models lit in the render</span></div>}
           </section>
 
-          <section className="card">
+          <section className="card wide">
             <div className="row spread">
               <h2>Where things go</h2>
               <span className="muted small">
-                {session.hasVendorLayout ? "Colour = vendor row. Grey outline = gets nothing." : "This sequence has no vendor layout, so only your layout is shown."}
+                {session.hasVendorLayout ? "Every light of every prop, from the front. Colour = vendor row. Grey = gets nothing." : "This sequence has no vendor layout, so only your layout is shown."}
               </span>
             </div>
-            {preview && (
+            {preview && shapes && (
               <div className="maps">
-                {preview.vendor.length > 0 && (
-                  <CoverageMap title="Vendor layout" points={preview.vendor} highlight={highlight} onHighlight={setHighlight} />
+                {shapes.vendor && (
+                  <CoverageMap title="Vendor layout" drawing={shapes.vendor} points={preview.vendor} highlight={highlight} onHighlight={setHighlight} />
                 )}
-                <CoverageMap title="Your layout" points={preview.user} highlight={highlight} onHighlight={setHighlight} showLit={!!r?.lit} />
+                <CoverageMap title="Your layout" drawing={shapes.user} points={preview.user} highlight={highlight} onHighlight={setHighlight} showLit={!!r?.lit} />
               </div>
             )}
           </section>

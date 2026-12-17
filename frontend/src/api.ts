@@ -1,4 +1,4 @@
-import type { Defaults, Health, Mapping, Preview, Session } from "./types";
+import type { Defaults, Health, Mapping, Preview, Session, Shapes } from "./types";
 
 async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
   const res = await fetch(url, {
@@ -25,6 +25,7 @@ export const api = {
   loadXmap: (id: string, path: string) => call<Session>("POST", `/api/sessions/${id}/xmap/load`, { path }),
   render: (id: string) => call<Session>("POST", `/api/sessions/${id}/render`),
   preview: (id: string) => call<Preview>("GET", `/api/sessions/${id}/preview`),
+  shapes: (id: string) => call<Shapes>("GET", `/api/sessions/${id}/shapes`),
   xmapUrl: (id: string) => `/api/sessions/${id}/xmap`,
   downloadUrl: (id: string, kind: "fseq" | "xsq") => `/api/sessions/${id}/download/${kind}`,
 };

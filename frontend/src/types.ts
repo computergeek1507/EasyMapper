@@ -66,6 +66,24 @@ export interface Point {
   lit?: number | null;
 }
 
+/** A prop as one SVG path: a dot for every light, or a small icon for a moving head. */
+export interface Shape {
+  name: string;
+  d: string;
+  kind: "lights" | "bulb" | "head";
+}
+
+export interface Drawing {
+  width: number;
+  height: number;
+  shapes: Shape[];
+}
+
+export interface Shapes {
+  user: Drawing;
+  vendor: Drawing | null;
+}
+
 export interface Preview {
   user: Point[];
   vendor: Point[];

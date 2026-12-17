@@ -8,6 +8,7 @@ Browser UI (React)  ──HTTP──  backend (FastAPI, 127.0.0.1 only)  ──s
                                 ├─ sequence.py vendor .xsq: rows with effects, timing tracks
                                 ├─ matcher.py  the mapping plan, when the package has the vendor layout
                                 ├─ automap.py  name-based suggestions, for a bare .xsq
+                                ├─ shapes.py   position of every light, for the two layout drawings
                                 ├─ xmap.py     xLights Import dialog .xmap read/write
                                 ├─ remap.py    write the mapped .xsq
                                 └─ render.py   stage a show folder, run xLights, collect .fseq

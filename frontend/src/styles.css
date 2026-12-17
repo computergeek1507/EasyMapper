@@ -49,9 +49,17 @@ label.check { display: flex; align-items: center; gap: 6px; }
 .stats .warn b { color: var(--low); }
 .stats span { display: block; color: var(--muted); font-size: 0.8rem; }
 
+/* Both layouts must be on screen together: side by side over the whole window, or stacked when it is narrow. */
+.card.wide { box-sizing: border-box; width: min(97vw, 2200px); margin-left: 50%; transform: translateX(-50%); }
 .maps { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.map { display: flex; flex-direction: column; min-width: 0; }
+.map-tip { margin-top: auto; }
 .map { background: #0e0e11; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
-.map svg { width: 100%; height: auto; display: block; }
+.map svg { width: 100%; height: auto; max-height: calc(100vh - 170px); display: block; }
+@media (max-width: 1000px) {
+  .maps { grid-template-columns: 1fr; }
+  .map svg { max-height: calc((100vh - 230px) / 2); }
+}
 .map-title { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
 .map-tip { min-height: 1.4em; font-size: 0.85rem; padding-top: 4px; }
 

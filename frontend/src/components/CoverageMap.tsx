@@ -1,53 +1,50 @@
-import { useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { sourceColor } from "../colors";
-import type { Point } from "../types";
+import type { Drawing, Point } from "../types";
 
 interface Props {
   title: string;
+  drawing: Drawing;
   points: Point[];
   highlight: string | null;
   onHighlight: (source: string | null) => void;
   showLit?: boolean;
 }
 
-const W = 640;
-const H = 300;
-const PAD = 14;
+const DARK = "#55555e";
 
-const px = (x: number) => PAD + x * (W - 2 * PAD);
-const py = (y: number) => H - PAD - y * (H - 2 * PAD);
+/** One prop: the lights, and a wider invisible copy so that it is easy to point at. */
+const Prop = memo(function Prop({ d, kind, color, opacity }: { d: string; kind: string; color: string; opacity: number }) {
+  if (kind === "head") return <path d={d} fill={color} fillOpacity={0.35} stroke={color} strokeWidth={1.2} opacity={opacity} />;
+  return (
+    <>
+      <path d={d} fill="none" stroke="transparent" strokeWidth={kind === "bulb" ? 14 : 7} pointerEvents="stroke" />
+      <path d={d} fill="none" stroke={color} strokeWidth={kind === "bulb" ? 9 : 2.3} opacity={opacity} pointerEvents="none" />
+    </>
+  );
+});
 
-/** A layout drawn from model positions, each prop coloured by the vendor row that feeds it. */
-export function CoverageMap({ title, points, highlight, onHighlight, showLit }: Props) {
+/** A layout drawn light by light, each prop coloured by the vendor row that feeds it. */
+export function CoverageMap({ title, drawing, points, highlight, onHighlight, showLit }: Props) {
   const [hover, setHover] = useState<Point | null>(null);
-  const visible = points.filter((p) => !p.shadow);
+  const byName = useMemo(() => new Map(points.map((p) => [p.name, p])), [points]);
 
   return (
     <div className="map">
       <div className="map-title">{title}</div>
-      <svg viewBox={`0 0 ${W} ${H}`} onMouseLeave={() => { setHover(null); onHighlight(null); }}>
-        {visible.map((p) => {
+      <svg viewBox={`0 0 ${drawing.width} ${drawing.height}`} strokeLinecap="round"
+        onMouseLeave={() => { setHover(null); onHighlight(null); }}>
+        {drawing.shapes.map((s) => {
+          const p = byName.get(s.name);
+          if (!p || p.shadow) return null;
           const src = p.sources[0];
-          const color = src ? sourceColor(src) : "#4a4a52";
-          const dim = highlight !== null && !p.sources.includes(highlight);
-          const litDark = showLit && p.lit === 0 && p.sources.length > 0;
-          const r = Math.max(2.5, Math.min(9, Math.sqrt(p.nodes || 1) / 3));
-          const common = {
-            opacity: dim ? 0.12 : 1,
-            onMouseEnter: () => { setHover(p); onHighlight(src ?? null); },
-            style: { cursor: "pointer" },
-          };
-          if (p.x2 !== undefined && p.y2 !== undefined) {
-            return (
-              <line key={p.name} x1={px(p.x)} y1={py(p.y)} x2={px(p.x2)} y2={py(p.y2)}
-                stroke={litDark ? "#ff4d4d" : color} strokeWidth={src ? 3 : 1.5}
-                strokeDasharray={src ? undefined : "3 3"} {...common} />
-            );
-          }
+          // While a row is traced, every prop it reaches takes that row's colour, also where another row is on top.
+          const traced = highlight !== null && p.sources.includes(highlight);
+          const color = showLit && p.lit === 0 && src ? "#ff4d4d" : traced ? sourceColor(highlight) : src ? sourceColor(src) : DARK;
           return (
-            <circle key={p.name} cx={px(p.x)} cy={py(p.y)} r={r}
-              fill={src ? color : "none"} stroke={litDark ? "#ff4d4d" : src ? "none" : "#6a6a72"}
-              strokeWidth={litDark ? 2 : 1} {...common} />
+            <g key={s.name} style={{ cursor: "pointer" }} onMouseEnter={() => { setHover(p); onHighlight(src ?? null); }}>
+              <Prop d={s.d} kind={s.kind} color={color} opacity={highlight === null || traced ? (src ? 1 : 0.7) : 0.13} />
+            </g>
           );
         })}
       </svg>
