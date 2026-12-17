@@ -4,6 +4,8 @@ import { CoverageMap } from "./components/CoverageMap";
 import { MappingTable } from "./components/MappingTable";
 import type { Health, Mapping, Preview, Session, Shapes } from "./types";
 
+const NAME = document.title;        // set in index.html
+
 export default function App() {
   const [health, setHealth] = useState<Health | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -99,7 +101,7 @@ export default function App() {
   return (
     <main>
       <header>
-        <div className="brand">seq<span>mapper</span></div>
+        <div className="brand">{NAME[0]}<span>{NAME.slice(1)}</span></div>
         <span className="muted small">
           {health === null ? "…" : health.xlights ? `xLights: ${health.xlights}` : "xLights not found: set SEQMAPPER_XLIGHTS"}
         </span>

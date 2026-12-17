@@ -1,9 +1,11 @@
-# seqmapper
+# xMatch
+
+(The code, the commands and this repository are still called `seqmapper`.)
 
 Map a vendor xLights sequence (`.xsqz`, `.zip` or `.xsq`) onto **your** layout and
 render the `.fseq`, on your own machine.
 
-seqmapper does the mapping itself and hands the rendering to the xLights you already
+xMatch does the mapping itself and hands the rendering to the xLights you already
 have installed (`xLights --headless`). It doesn't change xLights or link against it.
 
 ## Requirements
