@@ -144,6 +144,47 @@ def test_vendor_picture_face_is_stored_once_with_its_pictures(tmp_path):
     assert root.find("FaceDefinitions/faceInfo").get("Mouth-AI-EyesOpen") == "Faces/Vendor Face/open.png"
 
 
+def test_background_group_never_lands_on_an_override_group(tmp_path):
+    kinds = ["Arch", "Mega Tree", "Star", "Snowflake", "Candy Cane", "Matrix"]
+    props = [f"{k} {i}" for k in kinds for i in range(5)]
+    models = "".join(f'<model name="{p}" DisplayAs="Custom" CustomModel="1,2,3" WorldPosX="{i}" StartChannel="{i * 9 + 1}"/>'
+                     for i, p in enumerate(props))
+
+    def layout(folder, groups):
+        folder.mkdir()
+        g = "".join(f'<modelGroup name="{n}" models="{",".join(props)}"/>' for n in groups)
+        (folder / "xlights_rgbeffects.xml").write_text(
+            f"<xrgb><models>{models}</models><modelGroups>{g}</modelGroups></xrgb>", encoding="utf-8")
+        return str(folder / "xlights_rgbeffects.xml")
+
+    def rows(names):
+        return "".join(f'<Element type="model" name="{n}"><EffectLayer><Effect ref="0" name="On" startTime="0" endTime="9"/>'
+                       "</EffectLayer></Element>" for n in names)
+
+    def sequence(path, names):
+        path.write_text("<xsequence><head/><EffectDB><Effect>E_A=1</Effect></EffectDB><DisplayElements>"
+                        + "".join(f'<Element type="model" name="{n}"/>' for n in names)
+                        + f"</DisplayElements><ElementEffects>{rows(names)}</ElementEffects></xsequence>", encoding="utf-8")
+        return str(path)
+
+    vendor = layout(tmp_path / "v", ["All", "All Front"])
+    user = layout(tmp_path / "u", ["95 All Override", "01 Everything", "96 House"])
+    xsq = sequence(tmp_path / "v.xsq", ["All", *props, "All Front"])
+
+    def plan():
+        p = matcher.make_plan(xsq, vendor, user)[0]
+        return {r["source"]: r["target"] for r in p.rows if r["layer"] == "house"}, matcher.draw_order(p.rows, p.t)
+    got, order = plan()
+    assert got["All"] != "95 All Override" and got["All Front"] == "95 All Override"
+    assert order[0] == got["All"] and order[-1] == "95 All Override"
+    # nothing in the name of "96 House": the show folder's own sequences tell that it sits at the bottom
+    sequence(tmp_path / "u" / "old.xsq", ["01 Everything", *props, "96 House", "95 All Override"])
+    lay = matcher.Layout(user)
+    assert [lay.over(g) for g in ("01 Everything", "96 House", "95 All Override")] == [False, True, True]
+    assert plan()[0]["All"] == "01 Everything"
+    assert matcher.settle(["95 All Override", "Arch 1", "01 Everything"], lay) == ["01 Everything", "Arch 1", "95 All Override"]
+
+
 def test_xmap_round_trip_with_submodels(tmp_path):
     mapping = {"Wheel": ["Big Wheel"], "Wheel/Rim": ["Big Wheel/Rim"], "Dimmers/Strand": ["MH Dimmers/Strand"]}
     write_xmap(mapping, tmp_path / "m.xmap")

@@ -141,7 +141,8 @@ class Session:
                 self._stage = stage_show(self.layout.show_dir, self.package, self.dir / "stage")
             xsq = self._stage.xsq_dir / f"{self.package.xsq.stem}_mapped.xsq"
             faces = matcher.Layout(str(self.layout.show_dir / LAYOUT_FILE))
-            apply_mapping(self.package.xsq, self.mapping, xsq, self.layout.submodel_names(), faces, self.spread(),
+            mapping = {t: self.mapping[t] for t in matcher.settle(self.mapping, faces)}
+            apply_mapping(self.package.xsq, mapping, xsq, self.layout.submodel_names(), faces, self.spread(),
                           self._vendor_files())
             job.xsq = xsq
             job.result = run_headless(xlights, self._stage, xsq, self.dir / "out")

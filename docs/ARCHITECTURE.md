@@ -31,6 +31,12 @@ Every `<Effect>` refers to the shared `<EffectDB>` (settings) and `<ColorPalette
 tables by index (`ref=`, `palette=`). Moving whole rows between names leaves those tables
 and indexes untouched, so no re-indexing is needed.
 
+### Whole-house groups
+
+The top rows of a sequence are backgrounds and the bottom rows draw over everything. A vendor background never goes
+to an "Override" group, nor the reverse. The vendor's side is its row position; the user's side is the group name
+("override", "last", "bottom") or where the group sits in the sequences of the show folder.
+
 ### What changes inside the effects
 
 - A single vendor prop on a group gets the "Per Model" render style, and a group effect on a single prop loses it
