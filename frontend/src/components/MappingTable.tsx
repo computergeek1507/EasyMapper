@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { sourceColor } from "../colors";
 import type { ChoiceInfo, Mapping, Source, Target } from "../types";
 
@@ -10,12 +10,29 @@ interface Props {
   highlight: string | null;
   onHighlight: (source: string | null) => void;
   onChange: (mapping: Mapping) => void;
+  ignored: string[];
+  onIgnore: (source: string, ignored: boolean) => void;
 }
 
+/** Every model, group and submodel as suggestions; kept apart because hovering re-renders the table. */
+const TargetList = memo(function TargetList({ targets }: { targets: Target[] }) {
+  return (
+    <datalist id="targets">
+      {targets.map((t) => (
+        <option key={t.name} value={t.name}>
+          {t.isGroup ? "Group" : t.kind}
+        </option>
+      ))}
+      {targets.flatMap((t) => t.submodels.map((s) => <option key={`${t.name}/${s}`} value={`${t.name}/${s}`}>Submodel</option>))}
+    </datalist>
+  );
+});
+
 /** One row per vendor source; each can go to several of the user's models/groups. */
-export function MappingTable({ sources, targets, mapping, choices, highlight, onHighlight, onChange }: Props) {
+export function MappingTable({ sources, targets, mapping, choices, highlight, onHighlight, onChange, ignored, onIgnore }: Props) {
   const [filter, setFilter] = useState("");
   const [onlyReview, setOnlyReview] = useState(false);
+  const [showParts, setShowParts] = useState(false);
 
   const targetsBySource = useMemo(() => {
     const out: Record<string, string[]> = {};
@@ -23,7 +40,7 @@ export function MappingTable({ sources, targets, mapping, choices, highlight, on
     return out;
   }, [mapping]);
 
-  const targetNames = useMemo(() => new Set(targets.map((t) => t.name)), [targets]);
+  const targetNames = useMemo(() => new Set(targets.flatMap((t) => [t.name, ...t.submodels.map((s) => `${t.name}/${s}`)])), [targets]);
   const groups = useMemo(() => new Set(targets.filter((t) => t.isGroup).map((t) => t.name)), [targets]);
 
   const confidenceOf = (target: string, source: string): ChoiceInfo | undefined =>
@@ -44,12 +61,14 @@ export function MappingTable({ sources, targets, mapping, choices, highlight, on
     onChange(next);
   };
 
+  const isIgnored = (s: Source) => ignored.includes(s.parent ?? s.name);
+
   const needsReview = (s: Source) =>
-    !targetsBySource[s.name]?.length ||
+    (!targetsBySource[s.name]?.length && !isIgnored(s)) ||
     (targetsBySource[s.name] ?? []).some((t) => confidenceOf(t, s.name)?.confidence === "low");
 
   const shown = sources.filter(
-    (s) => s.name.toLowerCase().includes(filter.toLowerCase()) && (!onlyReview || needsReview(s)),
+    (s) => (showParts || onlyReview || !s.parent || filter !== "") && s.name.toLowerCase().includes(filter.toLowerCase()) && (!onlyReview || needsReview(s)),
   );
 
   return (
@@ -59,14 +78,11 @@ export function MappingTable({ sources, targets, mapping, choices, highlight, on
         <label className="muted check">
           <input type="checkbox" checked={onlyReview} onChange={(e) => setOnlyReview(e.target.checked)} /> Only rows to review
         </label>
+        <label className="muted check">
+          <input type="checkbox" checked={showParts} onChange={(e) => setShowParts(e.target.checked)} /> Show submodels ({sources.filter((s) => s.parent).length})
+        </label>
       </div>
-      <datalist id="targets">
-        {targets.map((t) => (
-          <option key={t.name} value={t.name}>
-            {t.isGroup ? "Group" : t.kind}
-          </option>
-        ))}
-      </datalist>
+      <TargetList targets={targets} />
       <table className="mapping">
         <thead>
           <tr>
@@ -85,13 +101,13 @@ export function MappingTable({ sources, targets, mapping, choices, highlight, on
                 onMouseEnter={() => onHighlight(s.name)}
                 onMouseLeave={() => onHighlight(null)}
               >
-                <td>
+                <td className={s.parent ? "part" : ""}>
                   <span className="swatch" style={{ background: sourceColor(s.name) }} />
                   {s.name}
                 </td>
                 <td className="num">{s.effects}</td>
                 <td>
-                  {mapped.length === 0 && <span className="badge none">not used</span>}
+                  {mapped.length === 0 && <span className="badge none">{isIgnored(s) ? "ignored" : "not used"}</span>}
                   {mapped.map((t) => {
                     const c = confidenceOf(t, s.name);
                     return (
@@ -121,6 +137,11 @@ export function MappingTable({ sources, targets, mapping, choices, highlight, on
                       }
                     }}
                   />
+                  {!s.parent && (
+                    <button className="link" title="Leave this vendor prop and its submodels out of auto map" onClick={() => onIgnore(s.name, !isIgnored(s))}>
+                      {isIgnored(s) ? "use again" : "ignore"}
+                    </button>
+                  )}
                 </td>
               </tr>
             );

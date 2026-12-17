@@ -10,10 +10,9 @@ export interface Target {
 }
 
 export interface Source {
-  name: string;
-  layers: number;
+  name: string;            // "Model" or "Model/Submodel"
   effects: number;
-  subRows: string[];
+  parent: string | null;
 }
 
 export interface ChoiceInfo {
@@ -39,6 +38,9 @@ export interface Session {
   hasVendorLayout: boolean;
   coverage: { models: number; reached: number; dark: string[]; shadows: string[] };
   unusedSources: string[];
+  effects: { total: number; used: number };
+  notes: string[];
+  options: { straightMovers: boolean; ignore: string[] };
   render: {
     state: "idle" | "running" | "checking" | "done" | "failed";
     error: string;

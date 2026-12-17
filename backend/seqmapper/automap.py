@@ -171,12 +171,13 @@ def score(s: Prop, t: Prop) -> float:
 
 
 def shadow_models(layout: Layout) -> set[str]:
-    """Models that sit on another model's channels: '@Model:1' with the same size, or the same start."""
-    out: set[str] = set()
+    """Models to leave alone: inactive ones, and those on another model's channels ('@Model:1' with the same size,
+    or the same start)."""
+    out: set[str] = {m.name for m in layout.models if not m.active}
     seen: dict[tuple[str, int], str] = {}
     for m in layout.models:
         start = m.start.strip()
-        if not start:
+        if not start or not m.active:
             continue
         ref = re.fullmatch(r"@(.+):1", start)
         if ref and ref.group(1) in layout.targets and layout.targets[ref.group(1)].nodes == m.nodes:

@@ -27,6 +27,11 @@ class PathIn(BaseModel):
     path: str
 
 
+class AutoMapIn(BaseModel):
+    straight_movers: bool | None = None
+    ignore: list[str] | None = None
+
+
 class MappingIn(BaseModel):
     mapping: dict[str, str | list[str]]
 
@@ -44,6 +49,7 @@ def _summary(s: Session) -> dict:
     reaching = s.reaching()
     shadows = s.shadows
     used = {x for v in s.mapping.values() for x in v}
+    rows = seq.rows() if seq else {}
     return {
         "id": s.id,
         "showDir": str(s.layout.show_dir),
@@ -57,7 +63,10 @@ def _summary(s: Session) -> dict:
             "durationS": seq.duration_s,
             "media": seq.media_file,
             "timingTracks": seq.timing_tracks,
-            "sources": [{"name": x.name, "layers": x.layers, "effects": x.effects, "subRows": x.sub_rows} for x in seq.sources],
+            "sources": [
+                {"name": n, "effects": e, "parent": n.partition("/")[0] if n not in names else None}
+                for names in [{x.name for x in seq.sources}] for n, e in rows.items()
+            ],
         },
         "mapping": s.mapping,
         "choices": {
@@ -72,7 +81,10 @@ def _summary(s: Session) -> dict:
                            and s.layout.targets[m].category not in ("image",)),
             "shadows": sorted(shadows),
         },
-        "unusedSources": [x.name for x in seq.sources if x.name not in used] if seq else [],
+        "unusedSources": [n for n in rows if n not in used],
+        "effects": {"total": sum(rows.values()), "used": sum(e for n, e in rows.items() if n in used)},
+        "notes": s.notes,
+        "options": {"straightMovers": s.straight_movers, "ignore": s.ignore},
         "render": {
             "state": job.state,
             "error": job.error,
@@ -120,8 +132,12 @@ def load_sequence(sid: str, body: PathIn) -> dict:
 
 
 @router.post("/sessions/{sid}/automap")
-def automap(sid: str) -> dict:
+def automap(sid: str, body: AutoMapIn | None = None) -> dict:
     s = _session(sid)
+    if body and body.straight_movers is not None:
+        s.straight_movers = body.straight_movers
+    if body and body.ignore is not None:
+        s.ignore = body.ignore
     if s.sequence is None:
         raise HTTPException(400, "Load a sequence first")
     s.run_automap()
@@ -132,7 +148,7 @@ def automap(sid: str) -> dict:
 def set_mapping(sid: str, body: MappingIn) -> dict:
     s = _session(sid)
     mapping = normalize_mapping(body.mapping)
-    unknown = [t for t in mapping if t not in s.layout.targets]
+    unknown = [t for t in mapping if not s.layout.knows(t)]
     if unknown:
         raise HTTPException(400, f"Not in your layout: {unknown}")
     s.set_mapping(mapping)
@@ -146,8 +162,8 @@ def load_xmap(sid: str, body: PathIn) -> dict:
         loaded = read_xmap(body.path)
     except (OSError, ValueError) as e:
         raise HTTPException(400, str(e))
-    known = {x.name for x in s.sequence.sources} if s.sequence else set()
-    s.mapping.update({t: [x for x in v if x in known] for t, v in loaded.items() if t in s.layout.targets})
+    known = set(s.sequence.rows()) if s.sequence else set()
+    s.mapping.update({t: [x for x in v if x in known] for t, v in loaded.items() if s.layout.knows(t)})
     s.mapping = {t: v for t, v in s.mapping.items() if v}
     return _summary(s)
 
@@ -224,7 +240,7 @@ def preview(sid: str) -> dict:
 
     vendor_points: list[dict] = []
     if s.vendor is not None and s.sequence is not None:
-        rows = [x.name for x in s.sequence.sources]
+        rows = list(s.sequence.rows())
         in_rows: dict[str, list[str]] = {}
         for r in rows:
             for leaf in s.vendor.leaves_of(r):

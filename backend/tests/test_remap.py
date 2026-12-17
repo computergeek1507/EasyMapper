@@ -37,7 +37,7 @@ def test_many_to_one_merges_layers(vendor_xsq, tmp_path):
     layers = el.findall("EffectLayer")
     assert len(layers) == 3
     assert [l.find("Effect").get("name") for l in layers] == ["Bars", "Bars", "On"]
-    assert result.warnings == ["Matrix Left: submodel/strand effects of 'MegaTree' not merged"]
+    assert result.warnings == []
 
 
 def test_unknown_source_rejected(vendor_xsq, tmp_path):

@@ -27,6 +27,7 @@ class Target:
     x2: float | None = None        # line-like models: end offset
     y2: float | None = None
     category: str = "other"
+    active: bool = True
     start: str = ""               # StartChannel as written; equal values = shadow models
     leaves: list[str] = field(default_factory=list)   # groups: every model reached, nested groups expanded
 
@@ -44,8 +45,20 @@ class Layout:
     def groups(self) -> list[Target]:
         return [t for t in self.targets.values() if t.is_group]
 
+    def knows(self, name: str) -> bool:
+        """A model, a group, or "Model/Submodel" ("Model/Strand" for its first strand)."""
+        if name in self.targets:
+            return True
+        base, _, part = name.partition("/")
+        t = self.targets.get(base)
+        return t is not None and not t.is_group and (part in t.submodels or part == "Strand")
+
+    def submodel_names(self) -> dict[str, list[str]]:
+        """In layout order, which is also the order xLights draws them in."""
+        return {t.name: list(t.submodels) for t in self.targets.values()}
+
     def leaves_of(self, name: str) -> list[str]:
-        t = self.targets.get(name)
+        t = self.targets.get(name) or self.targets.get(name.partition("/")[0])   # "Model/Submodel" reaches its model
         if t is None:
             return []
         return t.leaves if t.is_group else [t.name]
@@ -192,6 +205,7 @@ def load_layout_file(path: str | Path, show_dir: Path | None = None) -> Layout:
             x2=_num(x2) if x2 is not None else None, y2=_num(y2) if y2 is not None else None,
             category=classify(kind, name, nodes),
             start=m.get("StartChannel", ""),
+            active=m.get("Active") != "0",
         )
     groups = root.find("modelGroups")
     raw_groups: dict[str, ET.Element] = {}

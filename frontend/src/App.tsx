@@ -74,6 +74,11 @@ export default function App() {
       return api.automap(s.id);
     });
 
+  const setIgnored = (source: string, ignored: boolean) => {
+    const now = session!.options.ignore.filter((s) => s !== source);
+    run("Auto mapping…", () => api.automap(session!.id, { ignore: ignored ? [...now, source] : now }));
+  };
+
   const setMapping = (m: Mapping) => session && run("", () => api.setMapping(session.id, m));
 
   const r = session?.render;
@@ -118,9 +123,10 @@ export default function App() {
         <>
           <section className="stats">
             <div><b>{session.coverage.reached}</b> / {session.coverage.models}<span>of your models get effects</span></div>
+            <div><b>{Math.round((100 * session.effects.used) / Math.max(1, session.effects.total))}%</b><span>of vendor effects used</span></div>
             <div><b>{seq.sources.length - session.unusedSources.length}</b> / {seq.sources.length}<span>vendor rows used</span></div>
             <div className={low ? "warn" : ""}><b>{low}</b><span>low-confidence picks to review</span></div>
-            <div><b>{session.coverage.shadows.length}</b><span>shadow models skipped</span></div>
+            <div><b>{session.coverage.shadows.length}</b><span>shadow or inactive models skipped</span></div>
             {litCount !== null && <div><b>{litCount}</b><span>models lit in the render</span></div>}
           </section>
 
@@ -146,6 +152,10 @@ export default function App() {
               <h2>Mapping</h2>
               <div className="row">
                 <button disabled={!!busy} onClick={() => run("Auto mapping…", () => api.automap(session.id))}>Auto map</button>
+                <label className="muted check" title="Head 1 to head 1, dimmers to dimmers, without converting channels. Pan, tilt and colour can be wrong when the channel order differs.">
+                  <input type="checkbox" disabled={!!busy} checked={session.options.straightMovers}
+                    onChange={(e) => { const on = e.target.checked; run("Auto mapping…", () => api.automap(session.id, { straight_movers: on })); }} /> Moving heads straight across
+                </label>
                 <button disabled={!!busy} onClick={() => setMapping({})}>Clear</button>
                 <input className="path small-input" value={xmapPath} onChange={(e) => setXmapPath(e.target.value)} placeholder=".xmap path" />
                 <button disabled={!!busy || !xmapPath} onClick={() => run("Loading .xmap…", () => api.loadXmap(session.id, xmapPath.trim()))}>Load .xmap</button>
@@ -160,7 +170,15 @@ export default function App() {
               highlight={highlight}
               onHighlight={setHighlight}
               onChange={setMapping}
+              ignored={session.options.ignore}
+              onIgnore={setIgnored}
             />
+            {session.notes.length > 0 && (
+              <details>
+                <summary>Notes from auto map ({session.notes.length})</summary>
+                <ul className="muted small">{session.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+              </details>
+            )}
             {session.coverage.dark.length > 0 && (
               <p className="muted small">
                 Gets nothing: {session.coverage.dark.join(", ")}

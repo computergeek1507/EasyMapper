@@ -41,6 +41,11 @@ Working files (extracted packages, staged show folders, renders) go to
 `%LOCALAPPDATA%\seqmapper` (`SEQMAPPER_WORK` to change). Nothing is written to your
 show folder.
 
+## Scorecard
+
+`python -m seqmapper.scorecard <show folder> <folder with packages>` maps every package onto your layout and
+onto the vendor's own layout (which should come back close to 100%). Run it before and after changing the matcher.
+
 ## How it works
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

@@ -12,6 +12,12 @@ class SourceElement:
     layers: int
     effects: int                   # includes submodel / strand / node effects
     sub_rows: list[str] = field(default_factory=list)
+    parts: dict[str, int] = field(default_factory=dict)     # submodel (or "Strand") -> its effects
+
+    @property
+    def own(self) -> int:
+        """Effects on the whole model or group."""
+        return self.effects - sum(self.parts.values())
 
 
 @dataclass
@@ -22,6 +28,15 @@ class SequenceInfo:
     duration_s: float
     sources: list[SourceElement]
     timing_tracks: list[str]
+
+    def rows(self) -> dict[str, int]:
+        """Everything that can be mapped -> its effects: "Model" and "Model/Submodel"."""
+        out: dict[str, int] = {}
+        for s in self.sources:
+            if s.own:
+                out[s.name] = s.own
+            out.update({f"{s.name}/{p}": n for p, n in s.parts.items()})
+        return out
 
 
 def _frame_ms(text: str | None) -> int:
@@ -54,5 +69,11 @@ def load_sequence(xsq: str | Path) -> SequenceInfo:
         if count == 0:
             continue
         subs = [c.get("name", "") for c in el if c.tag == "SubModelEffectLayer" and c.get("name")]
-        sources.append(SourceElement(name, len(el.findall("EffectLayer")), count, subs))
+        parts: dict[str, int] = {}
+        for c in el:
+            n = sum(1 for _ in c.iter("Effect")) if c.tag != "EffectLayer" else 0
+            if n:
+                key = c.get("name") or c.tag
+                parts[key] = parts.get(key, 0) + n
+        sources.append(SourceElement(name, len(el.findall("EffectLayer")), count, subs, parts))
     return SequenceInfo(xsq, media, frame_ms, duration, sources, timing)

@@ -44,7 +44,7 @@ def test_api_flow_without_render(show_dir, vendor_xsq, tmp_path):
     s = client.post("/api/sessions", json={"show_dir": str(show_dir)}).json()
     sid = s["id"]
     s = client.post(f"/api/sessions/{sid}/sequence", json={"path": str(vendor_xsq)}).json()
-    assert {x["name"] for x in s["sequence"]["sources"]} == {"Arches", "MegaTree", "Matrix"}
+    assert {x["name"] for x in s["sequence"]["sources"]} == {"Arches", "MegaTree", "MegaTree/Star", "Matrix"}
     s = client.post(f"/api/sessions/{sid}/automap").json()
     assert s["mapping"]["Mega Tree"] == ["MegaTree"]
     r = client.put(f"/api/sessions/{sid}/mapping", json={"mapping": {"Not A Model": "Arches"}})
@@ -52,3 +52,7 @@ def test_api_flow_without_render(show_dir, vendor_xsq, tmp_path):
     s = client.put(f"/api/sessions/{sid}/mapping", json={"mapping": {"Matrix Left": "Matrix"}}).json()
     assert s["mapping"] == {"Matrix Left": ["Matrix"]}
     assert client.get(f"/api/sessions/{sid}/xmap").status_code == 200
+    s = client.put(f"/api/sessions/{sid}/mapping", json={"mapping": {"Mega Tree/Star Ring": "MegaTree/Star"}}).json()
+    assert s["mapping"] == {"Mega Tree/Star Ring": ["MegaTree/Star"]}
+    r = client.put(f"/api/sessions/{sid}/mapping", json={"mapping": {"Mega Tree/Nope": "MegaTree/Star"}})
+    assert r.status_code == 400

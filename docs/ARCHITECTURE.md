@@ -6,7 +6,8 @@ Browser UI (React)  ──HTTP──  backend (FastAPI, 127.0.0.1 only)  ──s
                                 ├─ package.py  open .xsq / extract .xsqz/.zip (zip-slip checked)
                                 ├─ layout.py   your xlights_rgbeffects.xml: models, groups, submodels
                                 ├─ sequence.py vendor .xsq: rows with effects, timing tracks
-                                ├─ automap.py  name-based suggestions
+                                ├─ matcher.py  the mapping plan, when the package has the vendor layout
+                                ├─ automap.py  name-based suggestions, for a bare .xsq
                                 ├─ xmap.py     xLights Import dialog .xmap read/write
                                 ├─ remap.py    write the mapped .xsq
                                 └─ render.py   stage a show folder, run xLights, collect .fseq
@@ -19,8 +20,9 @@ Import dialog and `.xmap` files (column 1 = your model, column 4 = vendor row).
 
 - **One to one / one to many:** the vendor `<Element>` row (all its layers, submodel
   and strand layers) is copied under your model's name.
-- **Many to one:** later sources' model-level `<EffectLayer>`s are appended as extra
-  layers. Their submodel/strand layers aren't merged yet (reported as a warning).
+- **Many to one:** later sources' layers are appended as extra layers.
+- **Submodels and strands:** either side may be `Model/Submodel` or `Model/Strand`. Once a model has submodel
+  rows of its own, only those are used; otherwise vendor submodel effects follow where the names match.
 - Unmapped vendor rows are dropped; timing tracks are kept as they are.
 
 ### Why copying rows works
@@ -28,6 +30,15 @@ Import dialog and `.xmap` files (column 1 = your model, column 4 = vendor row).
 Every `<Effect>` refers to the shared `<EffectDB>` (settings) and `<ColorPalettes>`
 tables by index (`ref=`, `palette=`). Moving whole rows between names leaves those tables
 and indexes untouched, so no re-indexing is needed.
+
+### What changes inside the effects
+
+- A single vendor prop on a group gets the "Per Model" render style, and a group effect on a single prop loses it
+  (as xLights' Import does).
+- A singing prop uses a face it really has. Picture faces it lacks are stored in the sequence
+  (`<FaceDefinitions>`, pictures in `<SequenceMedia>`), so they survive a reopen.
+
+`matcher.py` is a copy of `map_vendor.py` from the xlights-mcp-server `vendor-mapping` skill: change both together.
 
 ## Rendering
 
@@ -52,18 +63,14 @@ Then `xLights --headless -s <show> --outputdir <out> [-m <media>] <mapped.xsq>`
 - The same package mapped onto a 390-model layout (21 group/model mappings)
   rendered in ~11 s to 144k channels. `--fseqcmp` against an empty-mapping render showed
   exactly the mapped models and their group members lit.
-- Still to do: byte comparison against xLights' own Import dialog with the same `.xmap`.
+- 2026-12-17: two songs mapped onto a 404-model layout match xLights 2026.22's own Import of the same `.xmap`,
+  apart from two moving head channels.
 
 ## Known limits / next steps
 
-1. Compare against xLights' Import result (`xLights --fseqcmp -s <show> a.fseq b.fseq`)
-   and adopt its row-order rule where mapped targets share pixels.
-2. Submodel / strand / node mapping (xmap rows with strand/node columns).
-3. Smarter auto map: the vendor layout (kept in the package) gives model types and
-   sizes, so match on type and pixel count, not only name.
-4. Effect render-style conversion between model types (xLights' "convert render style").
-5. Previews: per-model GIF/clip of the mapped result before rendering everything.
-6. Uploads/file pickers in the UI (today paths are typed in; the app is local).
-7. macOS: the sandboxed xLights can only read bookmarked folders, so staging must sit
+1. Node mapping (xmap rows with the node column).
+2. Previews: per-model GIF/clip of the mapped result before rendering everything.
+3. Uploads/file pickers in the UI (today paths are typed in; the app is local).
+4. macOS: the sandboxed xLights can only read bookmarked folders, so staging must sit
    in a folder xLights has access to.
-8. Later: layout editor, hosted mode (Linux xLights in a container).
+5. Later: layout editor, hosted mode (Linux xLights in a container).
