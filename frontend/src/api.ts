@@ -22,6 +22,7 @@ export const api = {
   loadSequence: (id: string, path: string) => call<Session>("POST", `/api/sessions/${id}/sequence`, { path }),
   automap: (id: string, options?: { straight_movers?: boolean; ignore?: string[] }) =>
     call<Session>("POST", `/api/sessions/${id}/automap`, options ?? {}),
+  forgetEdits: (id: string) => call<Session>("DELETE", `/api/sessions/${id}/edits`),
   setMapping: (id: string, mapping: Mapping) => call<Session>("PUT", `/api/sessions/${id}/mapping`, { mapping }),
   loadXmap: (id: string, path: string) => call<Session>("POST", `/api/sessions/${id}/xmap/load`, { path }),
   render: (id: string) => call<Session>("POST", `/api/sessions/${id}/render`),

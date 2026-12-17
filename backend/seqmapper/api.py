@@ -85,6 +85,7 @@ def _summary(s: Session) -> dict:
         "effects": {"total": sum(rows.values()), "used": sum(e for n, e in rows.items() if n in used)},
         "notes": s.notes,
         "options": {"straightMovers": s.straight_movers, "ignore": s.ignore},
+        "edits": len(s.edits) + len(s.ignore),            # changes kept for this song in show_mapping.json
         "render": {
             "state": job.state,
             "error": job.error,
@@ -178,8 +179,17 @@ def load_xmap(sid: str, body: PathIn) -> dict:
     except (OSError, ValueError) as e:
         raise HTTPException(400, str(e))
     known = set(s.sequence.rows()) if s.sequence else set()
-    s.mapping.update({t: [x for x in v if x in known] for t, v in loaded.items() if s.layout.knows(t)})
-    s.mapping = {t: v for t, v in s.mapping.items() if v}
+    s.set_mapping({**s.mapping, **{t: [x for x in v if x in known] for t, v in loaded.items() if s.layout.knows(t)}})
+    return _summary(s)
+
+
+@router.delete("/sessions/{sid}/edits")
+def forget_edits(sid: str) -> dict:
+    """Drop the changes kept for this song and auto map again."""
+    s = _session(sid)
+    if s.sequence is None:
+        raise HTTPException(400, "Load a sequence first")
+    s.forget_edits()
     return _summary(s)
 
 

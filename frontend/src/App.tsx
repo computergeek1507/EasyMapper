@@ -190,6 +190,12 @@ export default function App() {
                     onChange={(e) => { const on = e.target.checked; run("Auto mapping…", () => api.automap(session.id, { straight_movers: on })); }} /> Moving heads straight across
                 </label>
                 <button disabled={!!busy} onClick={() => setMapping({})}>Clear</button>
+                {session.edits > 0 && (
+                  <span className="muted small" title="Kept in show_mapping.json in your show folder and laid over auto map whenever you open this song again">
+                    {session.edits} change{session.edits === 1 ? "" : "s"} kept for this song{" "}
+                    <button className="link" disabled={!!busy} onClick={() => run("Auto mapping…", () => api.forgetEdits(session.id))}>Forget</button>
+                  </span>
+                )}
                 <input className="path small-input" value={xmapPath} onChange={(e) => setXmapPath(e.target.value)} placeholder=".xmap path" />
                 <button disabled={!!busy || !xmapPath} onClick={() => run("Loading .xmap…", () => api.loadXmap(session.id, xmapPath.trim()))}>Load .xmap</button>
                 <a className="button" href={api.xmapUrl(session.id)}>Save .xmap</a>

@@ -308,6 +308,64 @@ def test_male_and_female_singers(tmp_path):
     assert {r["target"]: r["source"] for r in plan.rows} == {"Zed": "Singing Tree Female", "Amy": "Singing Tree Male"}
 
 
+def test_a_group_named_for_the_prop_type_is_the_props_not_a_part(tmp_path):
+    arch = '<model name="{}" DisplayAs="Arches" parm1="1" parm2="50" parm3="1" X2="60" Y2="0" Z2="0" WorldPosX="{}"/>'
+    vendor = _layout(tmp_path / "v.xml", "".join(arch.format(f"02.18.0 Arch {i}", i * 70) for i in range(1, 5)),
+                     [("01.5.0Grp ALL ARCHES", ",".join(f"02.18.0 Arch {i}" for i in range(1, 5)))])
+    user = _layout(tmp_path / "u.xml", "".join(arch.format(f"Arches-{i}", i * 70) for i in range(1, 5)),
+                   [("Group - Arches", ",".join(f"Arches-{i}" for i in range(1, 5)))])
+    plan = matcher.make_plan(_sequence(tmp_path / "s.xsq", ["01.5.0Grp ALL ARCHES"]), vendor, user)[0]
+    assert {r["target"]: r["source"] for r in plan.rows} == {"Group - Arches": "01.5.0Grp ALL ARCHES"}
+
+
+def test_a_spare_vendor_prop_lends_its_parts_but_not_to_empty_or_whole_submodels(tmp_path):
+    subs = "Rings,Big Petals,Feathers,Arrows,Outline,Spokes,Stars".split(",")
+    def spinner(name, x, extra=""):
+        parts = "".join(f'<subModel name="{s}" type="ranges" line0="{i * 10 + 1}-{i * 10 + 5}"/>' for i, s in enumerate(subs))
+        return (f'<model name="{name}" DisplayAs="Custom" WorldPosX="{x}" CustomModel="{",".join(map(str, range(1, 81)))}">'
+                f'{parts}{extra}</model>')
+    heading = '<subModel name="**WHOLE SPINNER" type="ranges" line0=""/><subModel name="All" type="ranges" line0="1-80"/>'
+    vendor = _layout(tmp_path / "v.xml", spinner("Showstopper Spinner", 1) + spinner("GE Rosa Wreath", 2))
+    user = _layout(tmp_path / "u.xml", spinner("Showstopper Spinner", 1, heading.replace("All", "Big Ring")))
+    rows = ["Showstopper Spinner", "GE Rosa Wreath/Rings", "GE Rosa Wreath/Feathers", "GE Rosa Wreath/Spokes"]
+    plan = matcher.make_plan(_sequence(tmp_path / "s.xsq", rows), vendor, user)[0]
+    got = {r["target"]: r["source"] for r in plan.rows}
+    assert got["Showstopper Spinner"] == "Showstopper Spinner"
+    assert got.get("Showstopper Spinner/Rings") == "GE Rosa Wreath/Rings"
+    assert "Showstopper Spinner/**WHOLE SPINNER" not in got and "Showstopper Spinner/Big Ring" not in got
+
+
+def test_an_inverted_tree_is_not_a_mega_tree(tmp_path):
+    tree = '<model name="{}" DisplayAs="Tree 360" parm1="{}" parm2="{}" parm3="1" WorldPosX="{}"/>'
+    vendor = _layout(tmp_path / "v.xml", tree.format("INVERTED MEGA TREE", 7, 28, 1) + tree.format("MEGA TREE 16 x 50", 16, 50, 2))
+    user = _layout(tmp_path / "u.xml", tree.format("AA Mega Tree", 16, 100, 1))
+    plan = matcher.make_plan(_sequence(tmp_path / "s.xsq", ["INVERTED MEGA TREE", "MEGA TREE 16 x 50"]), vendor, user)[0]
+    assert {r["target"]: r["source"] for r in plan.rows} == {"AA Mega Tree": "MEGA TREE 16 x 50"}
+
+
+def test_a_helper_wired_to_nothing_outside_the_main_view_is_no_prop(tmp_path):
+    line = '<model name="{}" DisplayAs="Single Line" parm1="1" parm2="50" parm3="1" X2="50" Y2="0" Z2="0" ' \
+           'WorldPosX="{}" Controller="{}" LayoutGroup="{}"/>'
+    vendor = _layout(tmp_path / "v.xml", line.format("Roof Line", 1, "F16", "Default"))
+    props = "".join(line.format(f"Line {i}", i, "F16", "Default") for i in range(3))
+    user = _layout(tmp_path / "u.xml", props + line.format("YardStick", 9, "No Controller", "Controllers")
+                   + line.format("Mega Line", 5, "No Controller", "Default"))
+    plan = matcher.make_plan(_sequence(tmp_path / "s.xsq", ["Roof Line"]), vendor, user)[0]
+    assert plan.t.props["YardStick"].skip.startswith("helper")
+    assert not plan.t.props["Mega Line"].skip                    # no controller, but in the main view: a real prop
+    assert "YardStick" not in {r["target"] for r in plan.rows}
+
+
+def test_a_sphere_model_named_tree_is_a_sphere(tmp_path):
+    sphere = '<model name="{}" DisplayAs="Sphere" parm1="20" parm2="10" parm3="1" WorldPosX="{}"/>'
+    tree = '<model name="{}" DisplayAs="Tree 360" parm1="6" parm2="25" parm3="1" WorldPosX="{}"/>'
+    vendor = _layout(tmp_path / "v.xml", sphere.format("TREE SPHERE", 1))
+    user = _layout(tmp_path / "u.xml", tree.format("PixTree-1", 1) + sphere.format("Sphere 1", 2))
+    plan = matcher.make_plan(_sequence(tmp_path / "s.xsq", ["TREE SPHERE"]), vendor, user)[0]
+    assert plan.v.props["TREE SPHERE"].family == "sphere"
+    assert {r["target"] for r in plan.rows} == {"Sphere 1"}
+
+
 def test_kinds_of_props_with_faces(tmp_path):
     mouth = 'Mouth-AI="1" Mouth-E="2" Mouth-O="3"'
     path = _layout(tmp_path / "v.xml", f"""

@@ -41,6 +41,7 @@ export interface Session {
   effects: { total: number; used: number };
   notes: string[];
   options: { straightMovers: boolean; ignore: string[] };
+  edits: number;          // your changes to this song, kept in show_mapping.json
   render: {
     state: "idle" | "running" | "checking" | "done" | "failed";
     error: string;

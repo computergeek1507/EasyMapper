@@ -8,6 +8,59 @@ render the `.fseq`, on your own machine.
 EasyMapper does the mapping itself and hands the rendering to the xLights you already
 have installed (`xLights --headless`). It doesn't change xLights or link against it.
 
+## Using it
+
+1. **Vendor sequence** (left): click *Browse…* and pick the package you bought.
+2. **Your show folder** (right): *Browse…* to the folder that holds your `xlights_rgbeffects.xml`.
+3. Click **Open & auto map**. The page shows how much of the vendor's work found a home, and
+   *Where things go*: your layout (left) and the vendor's (right), drawn light by light from the front
+   and coloured by the vendor row that drives each prop. Grey props get nothing of their own.
+   Point at a prop or a row to trace where it goes.
+4. Review the **Mapping** table. Low-confidence picks are marked; tick *Only rows to review* to see
+   just those. Add or remove targets on any row, or ignore a vendor row.
+5. **Save .xmap** to use the mapping in xLights' own Import dialog, or render the `.fseq` here.
+
+### How it matches
+
+Packages that include the vendor's `xlights_rgbeffects.xml` get the full matcher (`matcher.py`,
+shared with the `vendor-mapping` skill of xlights-mcp-server). In short, it goes by:
+
+- same names first, then prop type, size, shape and shared submodel names;
+- whole-house groups by what they leave out, and by their place in the master view
+  (a background is never mapped to your "Override" group);
+- house lines by direction, measured in the layout (railings never follow verticals);
+- singing faces: voices are shared over your singers, matrices stay matrices;
+- groups before single props, and parts (submodels) like to like.
+
+A bare `.xsq` without the vendor layout gets name-based suggestions only.
+
+### Settings for your show
+
+Put a `show_mapping.json` in your show folder for choices the names can't tell, used for every song:
+
+```json
+{"voices": {"Nelly Gnome": "female", "Nellis Gnome": "male"},
+ "ignore_sources": [],
+ "skip_targets": []}
+```
+
+`voices` matches your singers with the vendor's male and female ones (`Singing Tree Female`).
+
+### Your changes are kept
+
+Every change you make to a song's mapping (a target added or removed, a vendor row ignored) is saved
+in the same file, under `songs` and the package's file name. Only the differences from auto map are kept,
+so auto map can still improve the rest. Open the song again and your changes are laid back over it.
+The Mapping card shows how many changes are kept; **Forget** drops them.
+
+```json
+{"songs": {"SS A-Christmas-Twist.zip": {
+   "ignore_sources": [],
+   "targets": {"AA Mega Tree": ["03.3.0Mod MEGA TREE 16 x 50"], "Arches-1-Left": []}}}}
+```
+
+`[]` means "leave this prop empty".
+
 ## Requirements
 
 - xLights 2026.x installed (`--headless` support). It's found at the usual install
@@ -40,8 +93,8 @@ npm run build
 - Real render test against installed xLights: set `SEQMAPPER_IT=1` and run pytest again
 
 Working files (extracted packages, staged show folders, renders) go to
-`%LOCALAPPDATA%\seqmapper` (`SEQMAPPER_WORK` to change). Nothing is written to your
-show folder.
+`%LOCALAPPDATA%\seqmapper` (`SEQMAPPER_WORK` to change). The only file written to your
+show folder is `show_mapping.json`, which keeps your changes (see below).
 
 ## Scorecard
 

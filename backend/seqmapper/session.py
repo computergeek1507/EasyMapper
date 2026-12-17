@@ -7,7 +7,7 @@ import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import matcher
+from . import matcher, songs
 from .automap import Choice, automap, shadow_models
 from .config import LAYOUT_FILE, find_xlights, work_dir
 from .layout import Layout, load_layout, load_layout_file
@@ -39,13 +39,21 @@ class Session:
     notes: list[str] = field(default_factory=list)
     straight_movers: bool = False
     ignore: list[str] = field(default_factory=list)      # vendor rows to leave out
+    edits: Mapping = field(default_factory=dict)         # targets the user set by hand ([] = leave empty)
+    _auto: Mapping = field(default_factory=dict)         # what auto map gave, to tell the user's changes apart
     render: RenderJob = field(default_factory=RenderJob)
     _stage: Stage | None = None
     _dark_fseq: Path | None = None
+    _helpers: set[str] | None = None
 
     @property
     def shadows(self) -> set[str]:
-        return shadow_models(self.layout)
+        """Models that never get effects: inactive, shadows of another model, and helpers such as a measuring stick."""
+        if self._helpers is None:
+            lay = matcher.Layout(str(self.layout.show_dir / LAYOUT_FILE))
+            lay.adopt()
+            self._helpers = {n for n, p in lay.props.items() if p.skip.startswith("helper")}
+        return shadow_models(self.layout) | self._helpers
 
     def load_sequence(self, path: str | Path) -> None:
         pkg_dir = self.dir / "package"
@@ -54,23 +62,42 @@ class Session:
         self.package = open_package(path, pkg_dir)
         self.sequence = load_sequence(self.package.xsq)
         self.vendor = load_layout_file(self.package.vendor_layout) if self.package.vendor_layout else None
-        self.mapping, self.choices, self.notes, self.ignore = {}, {}, [], []
+        self.mapping, self.choices, self.notes, self._auto = {}, {}, [], {}
+        saved = songs.load(self.layout.show_dir, self.song)          # your changes from last time
+        rows = set(self.sequence.rows())
+        self.ignore = [n for n in saved["ignore_sources"] if n in rows]
+        self.edits = {t: [x for x in v if x in rows] for t, v in saved["targets"].items() if self.layout.knows(t)}
         self._stage = None
         self._dark_fseq = None
         self.render = RenderJob()
 
+    @property
+    def song(self) -> str:
+        return self.package.source.name if self.package else ""
+
     def run_automap(self, hints: Mapping | None = None) -> None:
-        # Targets the user touched by hand are kept; earlier suggestions are worked out again.
-        auto = {(t, c.source) for t, cs in self.choices.items() for c in cs}
-        manual = {t: v for t, v in self.mapping.items() if any((t, s) not in auto for s in v)}
+        # Auto map is worked out again; the targets the user set by hand are laid over it.
         if self.vendor is not None:
             mapping, choices = self._match(hints)
         else:                                       # a bare .xsq: names are all there is to go by
             result = automap(self.layout, self.sequence, None, hints)
             mapping, choices, self.notes = result.mapping, result.choices, []
-        kept = {t: cs for t, cs in self.choices.items() if t in manual}
-        self.choices = {**{t: cs for t, cs in choices.items() if t not in manual}, **kept}
-        self.mapping = {**mapping, **manual}
+        self._auto = {t: list(v) for t, v in mapping.items()}
+        # a change auto map now makes by itself is no longer a change
+        self.edits = {t: v for t, v in self.edits.items() if v != self._auto.get(t, [])}
+        self.mapping = {t: v for t, v in {**mapping, **self.edits}.items() if v}
+        self.choices = {t: [c for c in cs if c.source in self.mapping.get(t, [])] for t, cs in choices.items()}
+        self.choices = {t: cs for t, cs in self.choices.items() if cs}
+        self.save_edits()
+
+    def save_edits(self) -> None:
+        """Keep this song's changes in show_mapping.json, so reopening the song brings them back."""
+        if self.package is not None:
+            songs.save(self.layout.show_dir, self.song, self.ignore, self.edits)
+
+    def forget_edits(self) -> None:
+        self.ignore, self.edits = [], {}
+        self.run_automap()
 
     def _match(self, hints: Mapping | None) -> tuple[Mapping, dict[str, list[Choice]]]:
         """Full matching (matcher.py): both layouts, what the vendor sequenced, submodels and singers."""
@@ -91,7 +118,14 @@ class Session:
         return mapping, choices
 
     def set_mapping(self, mapping: Mapping) -> None:
-        self.mapping = mapping
+        self.mapping = {t: v for t, v in mapping.items() if v}
+        for t in set(self.mapping) | set(self._auto) | set(self.edits):
+            now = self.mapping.get(t, [])
+            if now == self._auto.get(t, []):
+                self.edits.pop(t, None)
+            else:
+                self.edits[t] = list(now)
+        self.save_edits()
         self.choices = {t: [c for c in cs if c.source in mapping.get(t, [])] for t, cs in self.choices.items()}
         self.choices = {t: cs for t, cs in self.choices.items() if cs}
 
