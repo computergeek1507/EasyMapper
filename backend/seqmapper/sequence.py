@@ -1,6 +1,7 @@
 """Read a vendor .xsq: which model rows carry effects, timing tracks, media."""
 from __future__ import annotations
 
+import html
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -28,6 +29,7 @@ class SequenceInfo:
     duration_s: float
     sources: list[SourceElement]
     timing_tracks: list[str]
+    meta: dict[str, str] = field(default_factory=dict)      # the <head> tags: song, artist, author, comment...
 
     def rows(self) -> dict[str, int]:
         """Everything that can be mapped -> its effects: "Model" and "Model/Submodel"."""
@@ -42,6 +44,20 @@ class SequenceInfo:
 def _frame_ms(text: str | None) -> int:
     digits = "".join(ch for ch in (text or "") if ch.isdigit())
     return int(digits) if digits else 50
+
+
+def _unescape(text: str) -> str:
+    """Some vendors' files carry entities escaped more than once ("It&amp;amp;apos;s")."""
+    for _ in range(4):
+        plain = html.unescape(text)
+        if plain == text:
+            break
+        text = plain
+    return text
+
+
+META_TAGS = ("song", "artist", "album", "author", "author-email", "author-website", "MusicURL", "comment", "version",
+             "sequenceType")
 
 
 def load_sequence(xsq: str | Path) -> SequenceInfo:
@@ -76,4 +92,5 @@ def load_sequence(xsq: str | Path) -> SequenceInfo:
                 key = c.get("name") or c.tag
                 parts[key] = parts.get(key, 0) + n
         sources.append(SourceElement(name, len(el.findall("EffectLayer")), count, subs, parts))
-    return SequenceInfo(xsq, media, frame_ms, duration, sources, timing)
+    meta = {t: _unescape((head.findtext(t) or "").strip()) for t in META_TAGS} if head is not None else {}
+    return SequenceInfo(xsq, media, frame_ms, duration, sources, timing, {k: v for k, v in meta.items() if v})
