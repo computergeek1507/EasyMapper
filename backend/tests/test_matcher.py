@@ -381,6 +381,25 @@ def test_fewer_props_take_vendor_props_from_first_to_last():
     assert matcher.spread(0, 1, 8) == 3
 
 
+def test_a_vendor_group_of_parts_goes_to_the_layouts_group_of_the_same_parts(tmp_path):
+    subs = ["Spiral Big", "Star", "Balls", "Outline"]
+    def prop(name, x):
+        parts = "".join(f'<subModel name="{s}" type="ranges" line0="{i * 20 + 1}-{i * 20 + 20}"/>' for i, s in enumerate(subs))
+        return (f'<model name="{name}" DisplayAs="Custom" WorldPosX="{x}" CustomModel="{",".join(map(str, range(1, 81)))}">'
+                f'{parts}</model>')
+    names = ["Spiral X NSR (Tree) 1", "Spiral X NSR (Tree) 2"]
+    vendor = _layout(tmp_path / "v.xml", prop(names[0], 1) + prop(names[1], 2),
+                     [("Spiral X NSR (Tree) - Spiral Big GROUP", ",".join(f"{n}/Spiral Big" for n in names)),
+                      ("Spiral X NSR (Tree) - ALL GROUP", ",".join(names))])
+    user = _layout(tmp_path / "u.xml", prop(names[0], 1) + prop(names[1], 2),
+                   [("Group - Spiral X NSR (Tree) - Spiral Big", ",".join(f"{n}/Spiral Big" for n in names)),
+                    ("Group - Spiral X NSR (Tree) - ALL", ",".join(names))])
+    rows = ["Spiral X NSR (Tree) - ALL GROUP", "Spiral X NSR (Tree) - Spiral Big GROUP"]
+    plan = matcher.make_plan(_sequence(tmp_path / "s.xsq", rows), vendor, user)[0]
+    got = {r["target"]: r["source"] for r in plan.rows}
+    assert got["Group - Spiral X NSR (Tree) - Spiral Big"] == "Spiral X NSR (Tree) - Spiral Big GROUP"
+
+
 def test_kinds_of_props_with_faces(tmp_path):
     mouth = 'Mouth-AI="1" Mouth-E="2" Mouth-O="3"'
     path = _layout(tmp_path / "v.xml", f"""

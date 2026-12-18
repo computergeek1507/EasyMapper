@@ -78,7 +78,8 @@ def run() -> None:
     picker.native = dialog
     store = work_dir() / "window"               # keep the page's remembered show folder between runs
     webview.start(private_mode=False, storage_path=str(store))
-    server.should_exit = True
+    server.should_exit = True                   # the window is closed: the whole app quits, nothing left running
+    os._exit(0)
 
 
 if __name__ == "__main__":
