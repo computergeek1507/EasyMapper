@@ -121,4 +121,4 @@ onto the vendor's own layout (which should come back close to 100%). Run it befo
 
 ## How it works
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Changing the matcher or releasing: [docs/DEVELOPING.md](docs/DEVELOPING.md).

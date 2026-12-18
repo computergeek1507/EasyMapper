@@ -19,3 +19,6 @@ backend/dev_defaults.json
 # packaged app
 build/
 dist/
+
+# personal test package list for tools/compare.py
+tools/songs.txt

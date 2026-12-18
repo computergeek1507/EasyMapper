@@ -43,3 +43,15 @@ def test_many_to_one_merges_layers(vendor_xsq, tmp_path):
 def test_unknown_source_rejected(vendor_xsq, tmp_path):
     with pytest.raises(KeyError):
         apply_mapping(vendor_xsq, {"Arch-1": ["Nope"]}, tmp_path / "out.xsq")
+
+
+def test_render_check_survives_a_log_line_inside_a_row():
+    from seqmapper.render import parse_cmp
+    text = """Per-model differences (worst first):
+  maxD   diffCh/totCh   channels(1-based)    model
+  255    75/75          64420-64494          HFlake1
+  255    75/75          63841-63915          H[2026-12-17 22:21:22.464] [curl] [error] Curl request failed: 28 Timeout
+  255    30/75          63916-63990          HFlake5
+"""
+    sizes = {"HFlake1": 75, "HFlake4": 75, "HFlake5": 75, "Hat": 300}
+    assert parse_cmp(text, sizes) == {"HFlake1": 1.0, "HFlake5": 0.4, "HFlake4": 1.0}

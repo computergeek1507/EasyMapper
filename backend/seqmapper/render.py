@@ -73,6 +73,39 @@ def run_headless(xlights: Path, stage: Stage, xsq: Path, out_dir: Path, timeout:
 
 
 _CMP_ROW = re.compile(r"^\s+\d+\s+(\d+)/(\d+)\s+\d+-\d+\s+(.+?)\s*$")
+_LOG = re.compile(r"\[\d{4}-\d\d-\d\d \d\d:\d\d:\d\d")      # xLights log line start: "[2026-12-17 22:21:22"
+
+
+def parse_cmp(text: str, sizes: dict[str, int] | None = None) -> dict[str, float]:
+    """xLights --fseqcmp's per-model table -> {model: fraction of its channels that changed}.
+
+    xLights may print a log line (a controller it cannot reach) into the middle of a row, cutting the model's name
+    ("H[2026-12-17 ...] [curl] [error] ..."). Such a row goes to the one model not listed yet whose name starts
+    with what is left and whose channel count matches.
+    """
+    out: dict[str, float] = {}
+    cut: list[tuple[str, int, int]] = []
+    in_table = False
+    for line in text.splitlines():
+        if line.startswith("Per-model differences"):
+            in_table = True
+            continue
+        if not in_table:
+            continue
+        m = _CMP_ROW.match(line)
+        if not m:
+            continue
+        diff, total, name = int(m.group(1)), int(m.group(2)), m.group(3)
+        log = _LOG.search(name)
+        if log:
+            cut.append((name[:log.start()], diff, total))
+        else:
+            out[name] = diff / total if total else 0.0
+    for start, diff, total in cut:
+        fits = [n for n, c in (sizes or {}).items() if n not in out and n.startswith(start) and c == total]
+        if len(fits) == 1:
+            out[fits[0]] = diff / total if total else 0.0
+    return out
 
 
 def lit_models(xlights: Path, show_dir: Path, dark_fseq: Path, fseq: Path) -> dict[str, float]:
@@ -85,15 +118,9 @@ def lit_models(xlights: Path, show_dir: Path, dark_fseq: Path, fseq: Path) -> di
         [str(xlights), "--fseqcmp", "-s", str(show_dir), str(dark_fseq), str(fseq)],
         capture_output=True, text=True, errors="replace", timeout=600, creationflags=flags,
     )
-    out: dict[str, float] = {}
-    in_table = False
-    for line in proc.stdout.splitlines():
-        if line.startswith("Per-model differences"):
-            in_table = True
-            continue
-        if in_table:
-            m = _CMP_ROW.match(line)
-            if m:
-                diff, total, name = int(m.group(1)), int(m.group(2)), m.group(3)
-                out[name] = diff / total if total else 0.0
-    return out
+    from .layout import load_layout
+    try:
+        sizes = {m.name: 3 * m.nodes for m in load_layout(show_dir).models}
+    except Exception:                           # the names that came through whole still count
+        sizes = {}
+    return parse_cmp(proc.stdout, sizes)
