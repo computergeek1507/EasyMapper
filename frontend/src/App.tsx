@@ -191,10 +191,10 @@ export default function App() {
             </div>
             {preview && shapes && (
               <div className="maps">
-                <CoverageMap title="Your layout" drawing={shapes.user} points={preview.user} highlight={highlight} onHighlight={setHighlight} showLit={!!r?.lit} />
                 {shapes.vendor && (
                   <CoverageMap title="Vendor layout" drawing={shapes.vendor} points={preview.vendor} highlight={highlight} onHighlight={setHighlight} />
                 )}
+                <CoverageMap title="Your layout" drawing={shapes.user} points={preview.user} highlight={highlight} onHighlight={setHighlight} showLit={!!r?.lit} />
               </div>
             )}
           </section>
@@ -246,12 +246,16 @@ export default function App() {
 
           {r && (
             <section className="card">
+              <h2>Render</h2>
+              <p className="muted small">
+                xLights plays the mapped sequence on your layout and saves a .fseq you can download. It also checks which
+                mapped props stayed dark.
+              </p>
               <div className="row">
-                <h2>Render</h2>
                 <button className="primary"
                   disabled={!!busy || running || Object.keys(session.mapping).length === 0}
                   onClick={() => run("", () => api.render(session.id))}>
-                  {r.state === "running" ? "Rendering…" : r.state === "checking" ? "Checking what lit…" : "Render .fseq"}
+                  {r.state === "running" ? "Rendering…" : r.state === "checking" ? "Checking what lit…" : "Render with xLights"}
                 </button>
                 {r.state === "done" && (
                   <>
