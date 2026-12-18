@@ -19,6 +19,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 18px 28px 60px; }
 header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
 .brand { font-size: 1.6rem; font-weight: 700; letter-spacing: 0.3px; }
 .brand span { color: var(--accent); }
+.brand .version { font-size: 0.8rem; font-weight: 400; color: var(--muted); margin-left: 8px; letter-spacing: 0; }
 h2 { font-size: 1.05rem; margin: 0; color: var(--accent); }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; margin: 14px 0; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
@@ -64,6 +65,11 @@ label.check { display: flex; align-items: center; gap: 6px; }
   .map svg { max-height: calc((100vh - 230px) / 2); }
 }
 .map-title { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.map-title { display: flex; align-items: center; gap: 8px; }
+.map-reset { margin-left: auto; font-size: 0.75rem; text-transform: none; letter-spacing: 0; padding: 1px 8px; }
+.map svg.zoomed { cursor: grab; }
+.map svg.zoomed:active { cursor: grabbing; }
+.map svg { user-select: none; }
 .map-tip { min-height: 1.4em; font-size: 0.85rem; padding-top: 4px; }
 
 table.mapping { width: 100%; border-collapse: collapse; }

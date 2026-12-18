@@ -40,9 +40,19 @@ def create_app() -> FastAPI:
 app = create_app()
 
 
+def startup_line(url: str) -> str:
+    """The first line of every log: which EasyMapper this is, so any log says what version wrote it."""
+    import platform
+    from . import __version__
+    from .config import work_dir
+    return (f"EasyMapper {__version__} started at {url} on {platform.system()} {platform.release()}, "
+            f"Python {platform.python_version()}, working folder {work_dir()}")
+
+
 def run() -> None:
     # Bound to loopback on purpose: the API reads and writes arbitrary local paths.
     port = int(os.environ.get("SEQMAPPER_PORT", "8765"))
+    print(startup_line(f"http://127.0.0.1:{port}"), flush=True)
     uvicorn.run("seqmapper.main:app", host="127.0.0.1", port=port)
 
 

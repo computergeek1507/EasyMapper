@@ -21,7 +21,7 @@ names in the code; anything specific to one show goes in that show's `show_mappi
 ## Releasing
 
 Bump `backend/seqmapper/__init__.py` and `backend/pyproject.toml`, push, then push a tag `vX.Y.Z`. GitHub Actions
-tests, builds `EasyMapper.exe` and attaches it to a release. A local build: `python packaging\build_app.py [outdir]`
+tests, builds `EasyMapper.exe` and `EasyMapper-mac.zip` and attaches both to a release. A local build: `python packaging\build_app.py [outdir]`
 (close any running EasyMapper.exe first, or give another output folder).
 
 ## Rendering check

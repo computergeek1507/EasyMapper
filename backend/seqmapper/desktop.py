@@ -50,6 +50,8 @@ def run() -> None:
     port = int(os.environ.get("SEQMAPPER_PORT") or _free_port())
     server = _serve(port)
     url = f"http://127.0.0.1:{port}"
+    from .main import startup_line
+    print(startup_line(url), flush=True)
     try:
         import webview
     except ImportError:

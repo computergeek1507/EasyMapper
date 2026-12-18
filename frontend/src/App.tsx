@@ -128,7 +128,7 @@ export default function App() {
   return (
     <main>
       <header>
-        <div className="brand">{BRAND[1]}<span>{BRAND[2]}</span></div>
+        <div className="brand">{BRAND[1]}<span>{BRAND[2]}</span>{health && <small className="version">v{health.version}</small>}</div>
         <span className="muted small">
           {health === null ? "…" : health.xlights ? `xLights: ${health.xlights}` : "xLights not found"}
         </span>

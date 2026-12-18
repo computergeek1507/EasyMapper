@@ -1,6 +1,6 @@
 [project]
 name = "seqmapper"
-version = "0.2.1"
+version = "0.3.1"
 description = "Map vendor xLights sequences onto your own layout and render .fseq locally"
 requires-python = ">=3.11"
 dependencies = [
