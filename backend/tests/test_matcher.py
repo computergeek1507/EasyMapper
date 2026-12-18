@@ -391,13 +391,18 @@ def test_a_vendor_group_of_parts_goes_to_the_layouts_group_of_the_same_parts(tmp
     vendor = _layout(tmp_path / "v.xml", prop(names[0], 1) + prop(names[1], 2),
                      [("Spiral X NSR (Tree) - Spiral Big GROUP", ",".join(f"{n}/Spiral Big" for n in names)),
                       ("Spiral X NSR (Tree) - ALL GROUP", ",".join(names))])
-    user = _layout(tmp_path / "u.xml", prop(names[0], 1) + prop(names[1], 2),
+    other = '<model name="Spiral Tree-{0}" DisplayAs="Custom" WorldPosX="{0}0" CustomModel="{1}">' \
+            '<subModel name="Big" type="ranges" line0="1-40"/></model>'
+    user = _layout(tmp_path / "u.xml", prop(names[0], 1) + prop(names[1], 2)
+                   + "".join(other.format(i, ",".join(map(str, range(1, 81)))) for i in (5, 6)),
                    [("Group - Spiral X NSR (Tree) - Spiral Big", ",".join(f"{n}/Spiral Big" for n in names)),
                     ("Group - Spiral X NSR (Tree) - ALL", ",".join(names))])
     rows = ["Spiral X NSR (Tree) - ALL GROUP", "Spiral X NSR (Tree) - Spiral Big GROUP"]
     plan = matcher.make_plan(_sequence(tmp_path / "s.xsq", rows), vendor, user)[0]
     got = {r["target"]: r["source"] for r in plan.rows}
     assert got["Group - Spiral X NSR (Tree) - Spiral Big"] == "Spiral X NSR (Tree) - Spiral Big GROUP"
+    # found its own group: not also spread, as a similar part, over other props
+    assert all(got[t] != "Spiral X NSR (Tree) - Spiral Big GROUP" for t in got if t.startswith("Spiral Tree"))
 
 
 def test_kinds_of_props_with_faces(tmp_path):
