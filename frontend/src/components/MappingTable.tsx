@@ -106,7 +106,7 @@ export function MappingTable({ sources, targets, mapping, choices, highlight, on
                       </span>
                     );
                   })}
-                  <AddTarget targets={targets} mapping={mapping} taken={mapped} onPick={(t) => assign(s.name, t)} />
+                  <AddTarget source={s.name} targets={targets} mapping={mapping} taken={mapped} onPick={(t) => assign(s.name, t)} />
                   {!s.parent && (
                     <button className="link" title="Leave this vendor prop and its submodels out of auto map" onClick={() => onIgnore(s.name, !isIgnored(s))}>
                       {isIgnored(s) ? "use again" : "ignore"}

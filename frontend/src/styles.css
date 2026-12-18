@@ -111,3 +111,6 @@ button.link:hover { color: var(--accent); }
 .addopt { display: flex; justify-content: space-between; gap: 10px; padding: 4px 6px; border-radius: 5px; cursor: pointer; font-size: 0.85rem; }
 .addopt.cur { background: #26262c; }
 .addcount { font-size: 0.75rem; padding: 4px 6px 0; }
+.addside { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.addparts { padding: 0 6px; font-size: 0.75rem; }
+.addinside { font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
