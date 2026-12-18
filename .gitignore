@@ -15,3 +15,7 @@ work/
 
 # personal test paths
 backend/dev_defaults.json
+
+# packaged app
+build/
+dist/

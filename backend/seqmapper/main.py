@@ -10,11 +10,15 @@ from fastapi.staticfiles import StaticFiles
 
 from .api import router
 
-UI_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+import sys
+
+# the built page: beside the code when packaged (EasyMapper.exe), else frontend/dist in the repository
+UI_DIST = (Path(sys._MEIPASS) / "frontend_dist" if getattr(sys, "frozen", False)
+           else Path(__file__).resolve().parents[2] / "frontend" / "dist")
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="seqmapper")
+    app = FastAPI(title="EasyMapper")
     app.include_router(router)
     if UI_DIST.is_dir():
         app.mount("/", StaticFiles(directory=UI_DIST, html=True), name="ui")

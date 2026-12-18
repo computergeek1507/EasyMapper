@@ -7,17 +7,21 @@ from __future__ import annotations
 
 from pathlib import Path
 
+# Set by the desktop app: its window's own picker, used instead of tkinter. (kind, start folder) -> path or "".
+native = None
+
 PACKAGES = [("xLights sequences", "*.xsqz *.zip *.xsq"), ("All files", "*.*")]
 
 
 def pick(kind: str, start: str = "") -> str:
     """A chosen path, or "" when the picker is cancelled. kind: "sequence" or "folder"."""
-    import tkinter
-    from tkinter import filedialog
-
     here = Path(start.strip().strip('"')) if start.strip() else None
     while here is not None and not here.is_dir():
         here = here.parent if here.parent != here else None
+    if native is not None:
+        return native(kind, here)
+    import tkinter
+    from tkinter import filedialog
     root = tkinter.Tk()
     root.withdraw()
     root.attributes("-topmost", True)          # in front of the browser, not behind it

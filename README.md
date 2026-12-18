@@ -85,6 +85,19 @@ npm run build
 ..\backend\.venv\Scripts\seqmapper
 ```
 
+### The desktop app (EasyMapper.exe)
+
+One Windows program with its own window: no Python or Node needed to run it. It uses the xLights you
+have installed, as the browser version does.
+
+```powershell
+backend\.venv\Scripts\pip install -e "backend[app]"
+backend\.venv\Scripts\python packaging\build_app.py      # -> dist\EasyMapper.exe
+```
+
+`seqmapper-app` runs the same window from source. Without a window library it opens your browser instead.
+A log goes to `%LOCALAPPDATA%\seqmapper\easymapper.log`.
+
 ### Develop
 
 - Backend: `cd backend && .venv\Scripts\seqmapper` (port 8765, `SEQMAPPER_PORT` to change)
