@@ -85,6 +85,12 @@ npm run build
 ..\backend\.venv\Scripts\seqmapper
 ```
 
+### macOS
+
+Run it from source as above (`.venv/bin/seqmapper`). Browse uses the Finder's own file and folder chooser.
+xLights is sandboxed on a Mac and can only read folders it has opened before, so EasyMapper unpacks and renders
+inside your show folder (see below). If a render still fails at once, open that show folder in xLights once.
+
 ### The desktop app (EasyMapper.exe / EasyMapper.app)
 
 One program with its own window, for Windows or Mac: no Python or Node needed to run it. It uses the xLights you

@@ -38,6 +38,7 @@ def test_find_xlights_remembers_the_program_picked(tmp_path, monkeypatch):
     from seqmapper import config
     monkeypatch.delenv("SEQMAPPER_XLIGHTS", raising=False)
     monkeypatch.setattr(config, "_registry_xlights", lambda: [])
+    monkeypatch.setattr(config.sys, "platform", "win32")    # a Mac with xLights installed would find it in /Applications
     monkeypatch.setenv("ProgramFiles", str(tmp_path / "none"))
     monkeypatch.setenv("ProgramFiles(x86)", str(tmp_path / "none"))
     client = TestClient(create_app())
