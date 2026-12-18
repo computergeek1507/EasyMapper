@@ -102,6 +102,8 @@ Releases are built by GitHub Actions (`.github/workflows/release.yml`): push a t
 tested `EasyMapper.exe` and `EasyMapper-mac.zip` (Apple Silicon) are attached to a new GitHub Release. *Run
 workflow* by hand builds both without releasing. The Mac app is not signed by Apple: the first start needs
 *System Settings > Privacy & Security > Open Anyway*.
+xLights runs sandboxed on a Mac and may only read folders opened in it, so there the app unpacks and renders in a
+hidden `.easymapper` folder inside your show folder (cleared after a day) instead of its own working folder.
 
 If xLights is installed somewhere unusual, the page shows **Find xLights…**; the program you pick (on a Mac, `xLights.app`) is remembered.
 
