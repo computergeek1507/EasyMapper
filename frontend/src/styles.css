@@ -87,3 +87,8 @@ details summary { cursor: pointer; color: var(--muted); }
 table.mapping td.part { padding-left: 28px; color: var(--muted); }
 button.link { border: none; background: none; color: var(--muted); font-size: 0.8rem; padding: 2px 8px; }
 button.link:hover { color: var(--accent); }
+
+/* a prop that was mapped but stayed dark in the render: blink so it is found at once */
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
+.map svg g.blink { animation: blink 0.9s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .map svg g.blink { animation: none; } }

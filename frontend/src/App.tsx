@@ -268,7 +268,7 @@ export default function App() {
               </div>
               {r.lit && (
                 <p className="muted small">
-                  Red outline on the map = mapped but stayed dark in the render (worth a look).
+                  Blinking red on the map = mapped but stayed dark in the render (worth a look).
                 </p>
               )}
               {r.logTail && (

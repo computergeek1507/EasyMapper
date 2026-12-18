@@ -40,9 +40,10 @@ export function CoverageMap({ title, drawing, points, highlight, onHighlight, sh
           const src = p.sources[0];
           // While a row is traced, every prop it reaches takes that row's colour, also where another row is on top.
           const traced = highlight !== null && p.sources.includes(highlight);
-          const color = showLit && p.lit === 0 && src ? "#ff4d4d" : traced ? sourceColor(highlight) : src ? sourceColor(src) : DARK;
+          const stayedDark = !!showLit && p.lit === 0 && !!src;     // mapped, yet never lit in the render
+          const color = stayedDark ? "#ff4d4d" : traced ? sourceColor(highlight) : src ? sourceColor(src) : DARK;
           return (
-            <g key={s.name} style={{ cursor: "pointer" }} onMouseEnter={() => { setHover(p); onHighlight(src ?? null); }}>
+            <g key={s.name} className={stayedDark ? "blink" : undefined} style={{ cursor: "pointer" }} onMouseEnter={() => { setHover(p); onHighlight(src ?? null); }}>
               <Prop d={s.d} kind={s.kind} color={color} opacity={highlight === null || traced ? (src ? 1 : 0.7) : 0.13} />
             </g>
           );
