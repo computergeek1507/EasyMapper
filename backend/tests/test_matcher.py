@@ -366,6 +366,21 @@ def test_a_sphere_model_named_tree_is_a_sphere(tmp_path):
     assert {r["target"] for r in plan.rows} == {"Sphere 1"}
 
 
+def test_the_kind_named_last_wins_over_matrix(tmp_path):
+    custom = '<model name="{}" DisplayAs="Custom" WorldPosX="{}" CustomModel="{}"/>'
+    small = ",".join(map(str, range(1, 49)))
+    lay = _layout(tmp_path / "v.xml", custom.format("Matrix L Candy Cane", 1, small) + custom.format("Window Frame Matrix", 2, small))
+    v = matcher.Layout(lay)
+    assert v.props["Matrix L Candy Cane"].family == "cane"
+    assert v.props["Window Frame Matrix"].family == "matrix"
+
+
+def test_fewer_props_take_vendor_props_from_first_to_last():
+    assert [matcher.spread(i, 5, 8) for i in range(5)] == [0, 2, 4, 5, 7]
+    assert [matcher.spread(i, 3, 8) for i in range(3)] == [0, 4, 7]
+    assert matcher.spread(0, 1, 8) == 3
+
+
 def test_kinds_of_props_with_faces(tmp_path):
     mouth = 'Mouth-AI="1" Mouth-E="2" Mouth-O="3"'
     path = _layout(tmp_path / "v.xml", f"""
