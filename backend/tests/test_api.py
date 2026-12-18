@@ -48,3 +48,14 @@ def test_find_xlights_remembers_the_program_picked(tmp_path, monkeypatch):
     exe.write_bytes(b"")
     assert client.put("/api/xlights", json={"path": str(exe)}).json()["xlights"] == str(exe)
     assert client.get("/api/health").json()["xlights"] == str(exe)      # kept for the next start
+
+
+def test_a_picked_mac_app_bundle_means_the_program_inside_it(tmp_path, monkeypatch):
+    monkeypatch.delenv("SEQMAPPER_XLIGHTS", raising=False)
+    app = tmp_path / "xLights.app"
+    binary = app / "Contents" / "MacOS" / "xLights"
+    binary.parent.mkdir(parents=True)
+    binary.write_bytes(b"")
+    client = TestClient(create_app())
+    assert client.put("/api/xlights", json={"path": str(app)}).json()["xlights"] == str(binary)
+    assert client.put("/api/xlights", json={"path": str(tmp_path / "Other.app")}).status_code == 400

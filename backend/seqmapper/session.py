@@ -164,7 +164,7 @@ class Session:
             raise RuntimeError("A render is already running")
         xlights = find_xlights()
         if xlights is None:
-            raise RuntimeError("xLights was not found: use Find xLights… at the top of the page to point to xLights.exe")
+            raise RuntimeError("xLights was not found: use Find xLights… at the top of the page to point to xLights")
         self.render = RenderJob(state="running")
         threading.Thread(target=self._render, args=(xlights,), daemon=True).start()
 

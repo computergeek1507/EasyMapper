@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 from . import __version__, shapes
 from .automap import _normaliser
-from .config import LAYOUT_FILE, dev_defaults, find_xlights, is_xlights, save_setting
+from .config import LAYOUT_FILE, dev_defaults, find_xlights, is_xlights, save_setting, xlights_binary
 from .layout import Layout
 from .remap import normalize_mapping
 from .session import Session, SessionStore
@@ -109,7 +109,7 @@ def set_xlights(body: PathIn) -> dict:
     """Remember where xLights is (picked with Find xLights…)."""
     if not is_xlights(body.path):
         raise HTTPException(400, f"Not xLights: {body.path}")
-    save_setting("xlights", str(Path(body.path)))
+    save_setting("xlights", str(xlights_binary(body.path)))
     return health()
 
 
