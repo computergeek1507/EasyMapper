@@ -32,3 +32,19 @@ def test_a_songs_changes_are_kept_in_the_show_folder_and_come_back(tmp_path, ven
     s = client.delete(f"/api/sessions/{sid}/edits").json()
     assert s["edits"] == 0 and s["mapping"].get(target) != [source]
     assert "songs" not in json.loads((show_dir / FILE).read_text(encoding="utf-8"))
+
+
+def test_find_xlights_remembers_the_program_picked(tmp_path, monkeypatch):
+    from seqmapper import config
+    monkeypatch.delenv("SEQMAPPER_XLIGHTS", raising=False)
+    monkeypatch.setattr(config, "_registry_xlights", lambda: [])
+    monkeypatch.setenv("ProgramFiles", str(tmp_path / "none"))
+    monkeypatch.setenv("ProgramFiles(x86)", str(tmp_path / "none"))
+    client = TestClient(create_app())
+    assert client.get("/api/health").json()["xlights"] is None
+    assert client.put("/api/xlights", json={"path": str(tmp_path / "notepad.exe")}).status_code == 400
+    exe = tmp_path / "Lights" / "xLights.exe"
+    exe.parent.mkdir()
+    exe.write_bytes(b"")
+    assert client.put("/api/xlights", json={"path": str(exe)}).json()["xlights"] == str(exe)
+    assert client.get("/api/health").json()["xlights"] == str(exe)      # kept for the next start

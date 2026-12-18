@@ -15,7 +15,8 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
 
 export const api = {
   health: () => call<Health>("GET", "/api/health"),
-  pick: (kind: "sequence" | "folder", start: string) => call<{ path: string }>("POST", "/api/pick", { kind, start }),
+  setXlights: (path: string) => call<Health>("PUT", "/api/xlights", { path }),
+  pick: (kind: "sequence" | "folder" | "xlights", start: string) => call<{ path: string }>("POST", "/api/pick", { kind, start }),
   defaults: () => call<Defaults>("GET", "/api/defaults"),
   createSession: (showDir: string) => call<Session>("POST", "/api/sessions", { show_dir: showDir }),
   get: (id: string) => call<Session>("GET", `/api/sessions/${id}`),

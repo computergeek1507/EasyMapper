@@ -67,6 +67,9 @@ def run() -> None:
     def dialog(kind: str, start: Path | None) -> str:    # the window's own picker, in front of the app
         if kind == "folder":
             got = window.create_file_dialog(webview.FileDialog.FOLDER, directory=str(start or ""))
+        elif kind == "xlights":
+            got = window.create_file_dialog(webview.FileDialog.OPEN, directory=str(start or ""),
+                                            file_types=("xLights (xLights.exe)", "All files (*.*)"))
         else:
             got = window.create_file_dialog(webview.FileDialog.OPEN, directory=str(start or ""),
                                             file_types=("xLights sequences (*.xsqz;*.zip;*.xsq)", "All files (*.*)"))

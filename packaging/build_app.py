@@ -3,7 +3,7 @@
     backend\.venv\Scripts\pip install -e "backend[app]"
     backend\.venv\Scripts\python packaging\build_app.py
 
-The result is dist\EasyMapper.exe at the repository root.
+The result is dist\EasyMapper.exe at the repository root (or in the folder given as the first argument).
 """
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def main() -> None:
+    out = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "dist"
     npm = shutil.which("npm") or shutil.which("npm.cmd")
     if npm is None:
         sys.exit("npm not found: Node is needed to build the page")
@@ -25,7 +26,7 @@ def main() -> None:
     args = [
         sys.executable, "-m", "PyInstaller", str(HERE / "launch.py"),
         "--name", "EasyMapper", "--onefile", "--windowed", "--noconfirm", "--clean",
-        "--distpath", str(ROOT / "dist"), "--workpath", str(ROOT / "build"), "--specpath", str(ROOT / "build"),
+        "--distpath", str(out), "--workpath", str(ROOT / "build"), "--specpath", str(ROOT / "build"),
         "--add-data", f"{ROOT / 'frontend' / 'dist'}{';' if sys.platform == 'win32' else ':'}frontend_dist",
         "--paths", str(ROOT / "backend"),
         "--collect-submodules", "uvicorn", "--collect-submodules", "seqmapper",
@@ -34,7 +35,7 @@ def main() -> None:
     if icon.is_file():
         args += ["--icon", str(icon)]
     subprocess.run(args, check=True)
-    print("built", ROOT / "dist" / ("EasyMapper.exe" if sys.platform == "win32" else "EasyMapper"))
+    print("built", out / ("EasyMapper.exe" if sys.platform == "win32" else "EasyMapper"))
 
 
 if __name__ == "__main__":

@@ -95,6 +95,11 @@ backend\.venv\Scripts\pip install -e "backend[app]"
 backend\.venv\Scripts\python packaging\build_app.py      # -> dist\EasyMapper.exe
 ```
 
+Releases are built by GitHub Actions (`.github/workflows/release.yml`): push a tag such as `v0.2.0` and the
+tested `EasyMapper.exe` is attached to a new GitHub Release. *Run workflow* by hand builds it without releasing.
+
+If xLights is installed somewhere unusual, the page shows **Find xLights…**; the program you pick is remembered.
+
 `seqmapper-app` runs the same window from source. Without a window library it opens your browser instead.
 A log goes to `%LOCALAPPDATA%\seqmapper\easymapper.log`.
 

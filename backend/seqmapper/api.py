@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 from . import __version__, shapes
 from .automap import _normaliser
-from .config import LAYOUT_FILE, dev_defaults, find_xlights
+from .config import LAYOUT_FILE, dev_defaults, find_xlights, is_xlights, save_setting
 from .layout import Layout
 from .remap import normalize_mapping
 from .session import Session, SessionStore
@@ -104,8 +104,17 @@ def health() -> dict:
     return {"version": __version__, "xlights": str(xl) if xl else None}
 
 
+@router.put("/xlights")
+def set_xlights(body: PathIn) -> dict:
+    """Remember where xLights is (picked with Find xLights…)."""
+    if not is_xlights(body.path):
+        raise HTTPException(400, f"Not xLights: {body.path}")
+    save_setting("xlights", str(Path(body.path)))
+    return health()
+
+
 class PickIn(BaseModel):
-    kind: str = "sequence"           # or "folder"
+    kind: str = "sequence"           # or "folder", or "xlights" (the xLights program)
     start: str = ""
 
 

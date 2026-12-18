@@ -65,6 +65,20 @@ export default function App() {
   };
 
   // The picker opens on this computer (the server is local) and may sit behind the browser until it gets focus.
+  // xLights in an unusual folder: pick its xLights.exe once, the app remembers it.
+  const findXlights = async () => {
+    setError("");
+    setBusy("Find xLights…");
+    try {
+      const { path } = await api.pick("xlights", "C:\\Program Files");
+      if (path) setHealth(await api.setXlights(path));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy("");
+    }
+  };
+
   const browse = async (kind: "sequence" | "folder") => {
     setError("");
     setBusy(kind === "folder" ? "Pick your show folder…" : "Pick a vendor sequence…");
@@ -118,9 +132,18 @@ export default function App() {
       <header>
         <div className="brand">{BRAND[1]}<span>{BRAND[2]}</span></div>
         <span className="muted small">
-          {health === null ? "…" : health.xlights ? `xLights: ${health.xlights}` : "xLights not found: set SEQMAPPER_XLIGHTS"}
+          {health === null ? "…" : health.xlights ? `xLights: ${health.xlights}` : "xLights not found"}
         </span>
       </header>
+
+      {health && !health.xlights && (
+        <div className="notice">
+          <span>
+            xLights wasn't found. Mapping and saving an .xmap work without it; rendering the .fseq here needs xLights.
+          </span>
+          <button className="primary" disabled={!!busy} onClick={findXlights}>Find xLights…</button>
+        </div>
+      )}
 
       {error && <div className="error">{error}</div>}
 

@@ -11,10 +11,11 @@ from pathlib import Path
 native = None
 
 PACKAGES = [("xLights sequences", "*.xsqz *.zip *.xsq"), ("All files", "*.*")]
+PROGRAMS = [("xLights", "xLights.exe xLights"), ("All files", "*.*")]
 
 
 def pick(kind: str, start: str = "") -> str:
-    """A chosen path, or "" when the picker is cancelled. kind: "sequence" or "folder"."""
+    """A chosen path, or "" when the picker is cancelled. kind: "sequence", "folder" or "xlights"."""
     here = Path(start.strip().strip('"')) if start.strip() else None
     while here is not None and not here.is_dir():
         here = here.parent if here.parent != here else None
@@ -28,6 +29,9 @@ def pick(kind: str, start: str = "") -> str:
     try:
         if kind == "folder":
             got = filedialog.askdirectory(parent=root, initialdir=here or None, title="Your xLights show folder")
+        elif kind == "xlights":
+            got = filedialog.askopenfilename(parent=root, initialdir=here or None, filetypes=PROGRAMS,
+                                             title="Find xLights (xLights.exe)")
         else:
             got = filedialog.askopenfilename(parent=root, initialdir=here or None, filetypes=PACKAGES,
                                              title="Vendor sequence")

@@ -10,16 +10,71 @@ LAYOUT_FILE = "xlights_rgbeffects.xml"
 NETWORKS_FILE = "xlights_networks.xml"
 
 
+def settings() -> dict:
+    """The app's own settings (where xLights is), kept in the working folder."""
+    import json
+    try:
+        return json.loads((work_dir() / "settings.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def save_setting(key: str, value) -> None:
+    import json
+    data = {**settings(), key: value}
+    (work_dir() / "settings.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
+def is_xlights(path: str | Path) -> bool:
+    p = Path(path)
+    return p.is_file() and p.stem.lower() == "xlights"
+
+
+def _registry_xlights() -> list[Path]:
+    """Where the Windows installer put xLights, from its uninstall entry (any install folder)."""
+    try:
+        import winreg
+    except ImportError:
+        return []
+    out = []
+    key = r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
+    for hive in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
+        for view in (winreg.KEY_WOW64_64KEY, winreg.KEY_WOW64_32KEY):
+            try:
+                root = winreg.OpenKey(hive, key, 0, winreg.KEY_READ | view)
+            except OSError:
+                continue
+            for i in range(winreg.QueryInfoKey(root)[0]):
+                try:
+                    sub = winreg.OpenKey(root, winreg.EnumKey(root, i))
+                    if "xlights" not in str(winreg.QueryValueEx(sub, "DisplayName")[0]).lower():
+                        continue
+                    for name in ("InstallLocation", "DisplayIcon"):
+                        try:
+                            v = str(winreg.QueryValueEx(sub, name)[0]).split(",")[0].strip('"')
+                        except OSError:
+                            continue
+                        out.append(Path(v) / "xLights.exe" if not v.lower().endswith(".exe") else Path(v))
+                except OSError:
+                    continue
+    return out
+
+
 def find_xlights() -> Path | None:
-    """The installed xLights binary, or None. SEQMAPPER_XLIGHTS overrides the search."""
+    """The installed xLights binary, or None: SEQMAPPER_XLIGHTS, then the one picked in the app, then the usual
+    places and the Windows installer's record."""
     env = os.environ.get("SEQMAPPER_XLIGHTS")
     if env:
         return Path(env) if Path(env).is_file() else None
+    picked = settings().get("xlights")
+    if picked and is_xlights(picked):
+        return Path(picked)
     candidates: list[Path] = []
     if sys.platform == "win32":
         for root in (os.environ.get("ProgramFiles"), os.environ.get("ProgramFiles(x86)")):
             if root:
                 candidates.append(Path(root) / "xLights" / "xLights.exe")
+        candidates += _registry_xlights()
     elif sys.platform == "darwin":
         candidates.append(Path("/Applications/xLights.app/Contents/MacOS/xLights"))
     else:

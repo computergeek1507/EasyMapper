@@ -43,6 +43,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .warn { color: var(--low); }
 .error { background: #2a1212; border: 1px solid #6b2a2a; color: #ffb4b4; padding: 8px 12px; border-radius: 7px; }
 .error-text { color: #ff8a8a; }
+.notice { display: flex; align-items: center; justify-content: space-between; gap: 14px; background: #2a2410; border: 1px solid #6b5a22; color: #f3dca0; padding: 8px 12px; border-radius: 7px; margin-bottom: 12px; }
 label.check { display: flex; align-items: center; gap: 6px; }
 
 .stats { display: flex; gap: 12px; flex-wrap: wrap; }
